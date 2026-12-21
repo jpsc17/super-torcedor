@@ -62,9 +62,7 @@ export function GroupArenaScreen({
       intervalId = window.setInterval(() => {
         const left = Math.max(0, deadline - Date.now());
         setRemainingMs(left);
-        if (left <= 0 && intervalId !== undefined) {
-          window.clearInterval(intervalId);
-        }
+        if (left <= 0 && intervalId !== undefined) window.clearInterval(intervalId);
       }, 50);
     }, currentRound.read_phase_ms);
 
@@ -110,11 +108,7 @@ export function GroupArenaScreen({
   const formattedSeconds = `${String(secondsLeft).padStart(2, '0')}s`;
 
   const timerColorClass =
-    phase === 'reading'
-      ? 'bg-secondary'
-      : secondsLeft <= 3
-        ? 'bg-error'
-        : 'bg-primary timer-glow';
+    phase === 'reading' ? 'bg-secondary' : secondsLeft <= 3 ? 'bg-error' : 'bg-primary';
 
   const roundLabel = currentRound
     ? `${currentRound.round}/${currentRound.total_regular_rounds}`
@@ -125,16 +119,15 @@ export function GroupArenaScreen({
   return (
     <div className="stadium-backdrop min-h-screen w-full relative overflow-hidden flex flex-col justify-center px-4 py-5 md:px-6 md:py-8">
       <PitchLines />
-      <div className="scoreboard-glow pointer-events-none fixed inset-x-0 top-0 h-72" />
 
       <div className="relative z-10 w-full max-w-2xl mx-auto flex flex-col gap-4 md:gap-5">
-        {/* Top Bar: Posição atual, Pontos, Rodada e Barra de Tempo */}
+        {/* Top Bar */}
         <header className="flex flex-col gap-3">
-          <div className="broadcast-glass border rounded-lg p-3 md:p-4 flex items-center justify-between gap-3">
+          <div className="bg-[#111827] border border-white/[0.08] rounded-[3px] p-3 md:p-4 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <ClubBadge club={myClub} size="sm" highlighted />
               <div className="flex flex-col min-w-0">
-                <span className="font-label text-label-sm text-secondary uppercase">
+                <span className="font-mono text-[11px] text-secondary uppercase tabular-nums">
                   {myRank ? `#${myRank} de ${totalPlayers}` : `Sala ${roomCode}`}
                 </span>
                 <span className="font-headline text-headline-md md:text-[26px] text-on-surface tabular-nums leading-none">
@@ -143,29 +136,20 @@ export function GroupArenaScreen({
               </div>
             </div>
 
-            <span className="inline-flex items-center px-3 md:px-4 py-1 rounded-full bg-surface-container-high border border-outline text-on-surface font-mono text-label-md tabular-nums shrink-0">
+            <span className="inline-flex items-center px-3 py-1 rounded-[3px] bg-[#161F30] border border-white/10 text-on-surface font-mono text-label-md tabular-nums shrink-0">
               {roundLabel}
             </span>
 
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary-container border border-primary text-on-primary-container font-label text-label-sm tabular-nums shrink-0">
-              <span
-                className="material-symbols-outlined text-[15px] text-primary"
-                style={{ fontVariationSettings: "'FILL' 1" }}
-                aria-hidden="true"
-              >
-                how_to_vote
-              </span>
-              <span>
-                {progress ? `${progress.answered_count}/${progress.total_players}` : `0/${totalPlayers}`}{' '}
-                já cravaram
-              </span>
-            </div>
+            <span className="px-2.5 py-1 rounded-[3px] bg-primary/15 border border-primary/40 text-primary font-mono text-[11px] uppercase tabular-nums shrink-0">
+              {progress ? `${progress.answered_count}/${progress.total_players}` : `0/${totalPlayers}`}{' '}
+              cravaram
+            </span>
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="flex-1 h-2.5 rounded-full bg-surface-container-high border border-outline overflow-hidden">
+            <div className="flex-1 h-2 rounded-none bg-[#161F30] border border-white/[0.08] overflow-hidden">
               <div
-                className={`h-full rounded-full transition-[width] duration-75 linear ${timerColorClass}`}
+                className={`h-full transition-[width] duration-75 linear ${timerColorClass}`}
                 style={{ width: `${progressPct}%` }}
               />
             </div>
@@ -184,50 +168,39 @@ export function GroupArenaScreen({
         </header>
 
         {/* Card da Pergunta */}
-        <main className="flex flex-col items-center gap-2.5">
-          {currentRound &&
-            (currentRound.is_title_goal ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-container border border-secondary text-on-secondary-container font-label text-label-sm uppercase">
-                <span
-                  className="material-symbols-outlined text-[15px]"
-                  style={{ fontVariationSettings: "'FILL' 1" }}
-                  aria-hidden="true"
-                >
-                  bolt
-                </span>
-                <span>GOL DO TÍTULO {currentRound.multiplier}x</span>
-              </span>
-            ) : (
-              <span className="inline-flex items-center px-3 py-1 rounded-full bg-surface-container-high border border-outline text-on-surface-variant font-label text-label-sm uppercase">
-                {currentRound.difficulty === 'easy'
-                  ? 'Fácil'
-                  : currentRound.difficulty === 'medium'
-                    ? 'Média'
-                    : 'Difícil'}
-              </span>
-            ))}
-
-          <article className="broadcast-glass w-full border rounded-lg px-5 py-5 md:px-7 md:py-6 flex flex-col gap-2 text-center">
+        <main>
+          <article className="bg-[#111827] border border-white/[0.08] border-l-2 border-l-secondary rounded-[3px] px-5 py-5 md:px-7 md:py-6 flex flex-col gap-2.5">
             {currentRound ? (
               <>
-                <span className="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">
-                  {currentRound.category}
-                  {phase === 'reading' ? ' • Prepare-se' : ''}
-                </span>
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
+                  <span className="font-mono text-[11px] text-on-surface-variant uppercase tracking-wider">
+                    {currentRound.category}
+                  </span>
+                  <span
+                    className={`font-mono text-[11px] uppercase tracking-wider ${
+                      currentRound.is_title_goal ? 'text-secondary' : 'text-on-surface-variant'
+                    }`}
+                  >
+                    {currentRound.is_title_goal
+                      ? `GOL DO TÍTULO ${currentRound.multiplier}X`
+                      : currentRound.difficulty === 'easy'
+                        ? 'FÁCIL'
+                        : currentRound.difficulty === 'medium'
+                          ? 'MÉDIA'
+                          : 'DIFÍCIL'}
+                  </span>
+                </div>
                 <h1 className="font-title text-title-lg md:text-[22px] md:leading-[30px] text-on-surface text-balance">
                   {currentRound.prompt}
                 </h1>
                 {roundResult?.explanation && (
-                  <p className="font-body text-body-md text-on-primary-container bg-primary-container/70 border border-primary/40 rounded-sm px-4 py-2 mt-1">
+                  <p className="font-body text-body-md text-on-primary-container bg-primary-container/80 border-l-2 border-primary px-3.5 py-2 mt-1">
                     {roundResult.explanation}
                   </p>
                 )}
               </>
             ) : (
-              <div className="py-4 flex flex-col items-center gap-2">
-                <span className="material-symbols-outlined text-[32px] text-primary animate-bounce">
-                  sports_soccer
-                </span>
+              <div className="py-4 text-center">
                 <span className="font-headline text-headline-md text-on-surface uppercase">
                   Preparando a Arena da Galera...
                 </span>
@@ -236,22 +209,22 @@ export function GroupArenaScreen({
           </article>
         </main>
 
-        {/* Mini Placar Top 5 durante a revelação (3.5s) */}
+        {/* Mini Placar Top 5 na revelação (3.5s) */}
         {roundResult && top5.length > 0 && (
-          <aside className="broadcast-glass border border-secondary/60 rounded-lg p-3.5 flex flex-col gap-2">
-            <div className="flex items-center justify-between">
+          <aside className="bg-[#111827] border border-white/[0.08] border-l-2 border-l-secondary rounded-[3px] p-3.5 flex flex-col gap-2">
+            <div className="flex items-center justify-between pb-1.5 border-b border-white/10">
               <span className="font-headline text-title-md text-secondary uppercase">
                 Top 5 da Sala
               </span>
               <span
-                className={`font-label text-label-sm uppercase tabular-nums ${
+                className={`font-mono text-[12px] uppercase tabular-nums ${
                   roundResult.you.is_correct ? 'text-primary' : 'text-error'
                 }`}
               >
                 Você: {roundResult.you.is_correct ? `+${formatPoints(roundResult.you.points_earned)} pts` : '+0 pts'}
               </span>
             </div>
-            <ul className="divide-y divide-outline-variant">
+            <ul className="divide-y divide-white/10">
               {top5.map((entry) => {
                 const isMe = entry.client_id === myClientId;
                 return (
@@ -262,7 +235,7 @@ export function GroupArenaScreen({
                     }`}
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-headline text-title-md w-5 text-center tabular-nums text-secondary">
+                      <span className="font-mono text-[13px] w-5 text-center tabular-nums text-secondary">
                         {entry.rank}
                       </span>
                       <ClubBadge club={entry.club} size="xs" highlighted={isMe} />
@@ -271,10 +244,14 @@ export function GroupArenaScreen({
                         {isMe ? ' (você)' : ''}
                       </span>
                       {entry.rank_delta > 0 && (
-                        <span className="text-primary font-mono text-[11px]">▲{entry.rank_delta}</span>
+                        <span className="text-primary font-mono text-[11px] tabular-nums">
+                          +{entry.rank_delta}
+                        </span>
                       )}
                       {entry.rank_delta < 0 && (
-                        <span className="text-error font-mono text-[11px]">▼{Math.abs(entry.rank_delta)}</span>
+                        <span className="text-error font-mono text-[11px] tabular-nums">
+                          {entry.rank_delta}
+                        </span>
                       )}
                     </div>
                     <span className="font-mono text-mono-md tabular-nums shrink-0">
@@ -287,16 +264,16 @@ export function GroupArenaScreen({
           </aside>
         )}
 
-        {/* Alternativas (grid 2x2 no tablet/desktop) */}
+        {/* Alternativas com faixa vertical limpa A / B / C / D */}
         <section aria-label="Alternativas" className="flex flex-col gap-2.5">
           <div className="flex items-center justify-between min-h-5">
             {phase === 'reading' && currentRound ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-secondary-container border border-secondary text-on-secondary-container font-label text-label-sm">
-                <span>Leia a pergunta (botões liberam em 2s)</span>
+              <span className="font-mono text-[11px] text-secondary uppercase tracking-wider">
+                Leia a pergunta — respostas liberam em 2s
               </span>
             ) : (
-              <span className="hidden md:inline-flex font-mono text-[11px] text-on-surface-variant uppercase">
-                Atalhos: A–D ou 1–4
+              <span className="hidden md:inline font-mono text-[11px] text-on-surface-variant uppercase tracking-wider">
+                Teclado: A–D ou 1–4
               </span>
             )}
           </div>
@@ -309,43 +286,22 @@ export function GroupArenaScreen({
               const isWrongSelected = isReveal && isSelected && !isCorrect;
 
               let buttonClass =
-                'broadcast-glass border text-on-surface hover:bg-surface-container-high hover:border-primary/70';
-              let letterClass = 'text-on-surface-variant';
-              let rightIcon: React.ReactNode = null;
+                'bg-[#111827] border border-white/[0.08] text-on-surface hover:bg-[#161F30] hover:border-white/25';
+              let stripClass = 'bg-[#161F30] border-r border-white/10 text-on-surface-variant';
+              let statusText: string | null = null;
 
               if (isCorrect) {
                 buttonClass = 'bg-primary text-on-primary border border-primary';
-                letterClass = 'text-on-primary';
-                rightIcon = (
-                  <span
-                    className="material-symbols-outlined text-[22px] text-on-primary shrink-0"
-                    style={{ fontVariationSettings: "'FILL' 1" }}
-                    aria-hidden="true"
-                  >
-                    check_circle
-                  </span>
-                );
+                stripClass = 'bg-black/15 border-r border-black/15 text-on-primary';
+                statusText = 'CERTA';
               } else if (isWrongSelected) {
                 buttonClass = 'bg-error text-on-error border border-error';
-                letterClass = 'text-on-error';
-                rightIcon = (
-                  <span
-                    className="material-symbols-outlined text-[22px] text-on-error shrink-0"
-                    style={{ fontVariationSettings: "'FILL' 1" }}
-                    aria-hidden="true"
-                  >
-                    cancel
-                  </span>
-                );
+                stripClass = 'bg-black/20 border-r border-black/20 text-on-error';
+                statusText = 'ERRO';
               } else if (isSelected && !isReveal) {
-                buttonClass =
-                  'bg-surface-container-high border-2 border-secondary text-on-surface';
-                letterClass = 'text-secondary';
-                rightIcon = (
-                  <span className="font-label text-label-sm text-secondary uppercase shrink-0">
-                    Marcada
-                  </span>
-                );
+                buttonClass = 'bg-[#161F30] border-2 border-secondary text-on-surface';
+                stripClass = 'bg-secondary text-on-secondary border-r border-secondary';
+                statusText = 'MARCADA';
               }
 
               return (
@@ -354,21 +310,25 @@ export function GroupArenaScreen({
                   type="button"
                   disabled={isLocked}
                   onClick={() => onSubmitAnswer(idx)}
-                  className={`w-full min-h-14 md:min-h-16 px-4 py-3 rounded-md flex items-center justify-between gap-3 text-left transition-colors duration-state-change ${buttonClass} ${
+                  className={`w-full min-h-14 md:min-h-16 rounded-[3px] flex items-stretch text-left overflow-hidden transition-colors ${buttonClass} ${
                     isLocked && !isCorrect && !isWrongSelected && !isSelected
-                      ? 'opacity-70 cursor-not-allowed'
+                      ? 'opacity-65 cursor-not-allowed'
                       : ''
                   }`}
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span
-                      className={`font-headline text-headline-md w-7 h-7 rounded-sm border border-current/25 flex items-center justify-center shrink-0 leading-none ${letterClass}`}
-                    >
-                      {LETTERS[idx]}
-                    </span>
+                  <span
+                    className={`w-11 shrink-0 flex items-center justify-center font-headline text-headline-md leading-none ${stripClass}`}
+                  >
+                    {LETTERS[idx]}
+                  </span>
+                  <div className="flex-1 px-3.5 py-3 flex items-center justify-between gap-2 min-w-0">
                     <span className="font-body text-body-lg leading-snug">{optionText}</span>
+                    {statusText && (
+                      <span className="font-mono text-[10px] uppercase tracking-wider shrink-0">
+                        {statusText}
+                      </span>
+                    )}
                   </div>
-                  {rightIcon}
                 </button>
               );
             })}

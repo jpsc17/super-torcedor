@@ -1,5 +1,6 @@
 import { ClubBadge } from '../components/ClubBadge';
 import { PitchLines } from '../components/PitchLines';
+import { SiteFooter, type LegalRoute } from '../components/SiteFooter';
 import { formatPoints } from '../config';
 import type {
   Club,
@@ -28,6 +29,7 @@ interface HomeScreenProps {
   onPlayRandom: () => void;
   onCreateRoom: () => void;
   onRefreshRanking: () => void;
+  onNavigateLegal: (route: LegalRoute) => void;
 }
 
 function formatWait(seconds: number): string {
@@ -55,58 +57,65 @@ export function HomeScreen({
   onPlayRandom,
   onCreateRoom,
   onRefreshRanking,
+  onNavigateLegal,
 }: HomeScreenProps) {
   const top5 = ranking.slice(0, 5);
   const visibleChallenges = openChallenges.slice(0, 5);
 
   return (
-    <div className="stadium-backdrop min-h-screen w-full relative overflow-x-hidden flex flex-col justify-center px-4 py-6 md:px-6 md:py-10 lg:px-8">
+    <div className="stadium-backdrop min-h-screen w-full relative overflow-x-hidden flex flex-col px-4 py-6 md:px-6 md:py-8 lg:px-8 pb-16">
       <PitchLines />
-      <div className="stadium-glow pointer-events-none fixed inset-x-0 top-0 h-80" />
 
-      <div className="relative z-10 w-full max-w-5xl mx-auto flex flex-col gap-6 lg:gap-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-          {/* Left Column: Logo + Club Card + CTAs + Desafio Diário */}
+      <div className="relative z-10 w-full max-w-5xl mx-auto flex flex-col gap-8 flex-1">
+        {/* Top editorial bar */}
+        <header className="flex items-center justify-between gap-3 pb-4 border-b border-white/10">
+          <button
+            type="button"
+            onClick={onOpenLanding}
+            className="flex items-center gap-2.5 text-left"
+          >
+            <span className="w-1.5 h-6 bg-primary shrink-0" />
+            <span className="font-headline text-headline-md md:text-[26px] text-on-surface uppercase tracking-tight">
+              SUPER <span className="text-primary">TORCEDOR</span>
+            </span>
+          </button>
+
+          {liveStats && liveStats.online_now >= 2 ? (
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-[3px] bg-[#111827] border border-white/[0.08] font-mono text-[11px] text-primary uppercase tracking-wider tabular-nums">
+              <span className="w-1.5 h-1.5 bg-primary animate-live-dot" />
+              {liveStats.online_now} online agora
+            </span>
+          ) : (
+            <span className="font-mono text-[11px] text-on-surface-variant uppercase tracking-widest">
+              ARENA AO VIVO
+            </span>
+          )}
+        </header>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Left Column: Headline + Club + CTAs + Desafio Diário */}
           <div className="lg:col-span-6 flex flex-col gap-5">
-            <header className="flex flex-col items-center lg:items-start text-center lg:text-left gap-1.5">
-              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2">
-                <button
-                  type="button"
-                  onClick={onOpenLanding}
-                  className="broadcast-glass inline-flex items-center gap-1.5 px-3 py-1 rounded-full border hover:border-primary transition-colors"
-                >
-                  <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-                  <span className="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">
-                    Duelo 1x1 ao vivo
-                  </span>
-                </button>
-                {liveStats && liveStats.online_now >= 2 && (
-                  <span className="broadcast-glass inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-primary/40 font-mono text-[12px] text-primary tabular-nums">
-                    <span className="w-2 h-2 rounded-full bg-primary" />
-                    {liveStats.online_now} online agora
-                  </span>
-                )}
-              </div>
-              <h1 className="font-display text-display-lg-mobile md:text-[44px] md:leading-[48px] text-on-surface uppercase tracking-tight leading-none mt-1">
-                SUPER <span className="text-primary">TORCEDOR</span>
+            <div className="flex flex-col gap-1.5 border-l-2 border-primary pl-4">
+              <h1 className="font-display text-display-lg-mobile md:text-[42px] md:leading-[44px] text-on-surface uppercase tracking-tight leading-none">
+                ENTRE EM CAMPO
               </h1>
               <p className="font-body text-body-md md:text-body-lg text-on-surface-variant">
                 Prove que a sua torcida manda no futebol — do Brasil ao mundo.
               </p>
-            </header>
+            </div>
 
             {error && (
-              <div className="rounded-lg border border-error bg-error-container px-4 py-2.5 text-center lg:text-left">
+              <div className="rounded-[3px] border border-error bg-error-container px-4 py-2.5">
                 <span className="font-body text-body-md text-on-error-container">{error}</span>
               </div>
             )}
 
-            {/* Selected Club Card */}
-            <article className="broadcast-glass w-full border rounded-lg p-4 md:p-5 flex items-center justify-between gap-3">
+            {/* Selected Club Strip */}
+            <article className="bg-[#111827] border border-white/[0.08] rounded-[3px] p-4 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 <ClubBadge club={selectedClub} size="md" highlighted />
                 <div className="flex flex-col min-w-0">
-                  <span className="font-label text-label-sm text-on-surface-variant uppercase">
+                  <span className="font-mono text-[11px] text-on-surface-variant uppercase tracking-wider">
                     Seu Clube
                   </span>
                   <h2 className="font-title text-title-lg text-on-surface truncate">
@@ -117,12 +126,9 @@ export function HomeScreen({
               <button
                 type="button"
                 onClick={onOpenClubs}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-sm bg-surface-container-high border border-outline text-on-surface font-label text-label-md hover:border-primary transition-colors duration-state-change shrink-0"
+                className="px-3.5 py-2 rounded-[3px] bg-[#161F30] border border-white/10 text-on-surface font-label text-label-sm uppercase tracking-wider hover:border-primary transition-colors shrink-0"
               >
-                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                  swap_horiz
-                </span>
-                <span>Trocar time</span>
+                Trocar time
               </button>
             </article>
 
@@ -133,32 +139,18 @@ export function HomeScreen({
                   type="button"
                   disabled={!selectedClub}
                   onClick={onPlayRandom}
-                  className="cta-glow w-full inline-flex items-center justify-center gap-2 min-h-14 px-4 py-3 rounded bg-primary text-on-primary font-headline text-label-lg uppercase tracking-wide transition-all duration-state-change ease-state-change hover:brightness-110 active:scale-[0.99] disabled:opacity-50"
+                  className="w-full inline-flex items-center justify-center min-h-14 px-4 py-3 rounded-[3px] bg-primary text-on-primary font-headline text-label-lg uppercase tracking-wider transition-colors hover:brightness-110 active:scale-[0.99] disabled:opacity-50"
                 >
-                  <span
-                    className="material-symbols-outlined text-[22px]"
-                    style={{ fontVariationSettings: "'FILL' 1" }}
-                    aria-hidden="true"
-                  >
-                    sports_soccer
-                  </span>
-                  <span>DESAFIAR RIVAL (1x1)</span>
+                  DESAFIAR RIVAL (1x1)
                 </button>
 
                 <button
                   type="button"
                   disabled={!selectedClub}
                   onClick={onOpenGroupRoom}
-                  className="w-full inline-flex items-center justify-center gap-2 min-h-14 px-4 py-3 rounded bg-secondary text-on-secondary font-headline text-label-lg uppercase tracking-wide transition-all duration-state-change ease-state-change hover:brightness-110 active:scale-[0.99] disabled:opacity-50"
+                  className="w-full inline-flex items-center justify-center min-h-14 px-4 py-3 rounded-[3px] bg-secondary text-on-secondary font-headline text-label-lg uppercase tracking-wider transition-colors hover:brightness-110 active:scale-[0.99] disabled:opacity-50"
                 >
-                  <span
-                    className="material-symbols-outlined text-[22px]"
-                    style={{ fontVariationSettings: "'FILL' 1" }}
-                    aria-hidden="true"
-                  >
-                    groups
-                  </span>
-                  <span>SALA DA GALERA (ATÉ 30)</span>
+                  SALA DA GALERA (ATÉ 30)
                 </button>
               </div>
 
@@ -166,96 +158,65 @@ export function HomeScreen({
                 type="button"
                 disabled={!selectedClub}
                 onClick={onCreateRoom}
-                className="broadcast-glass w-full inline-flex items-center justify-center gap-2 min-h-12 px-5 py-3 rounded border text-on-surface font-headline text-label-lg uppercase tracking-wide transition-colors duration-state-change ease-state-change hover:bg-surface-container-high hover:border-secondary disabled:opacity-50"
+                className="w-full inline-flex items-center justify-center min-h-12 px-5 py-2.5 rounded-[3px] bg-[#111827] border border-white/10 text-on-surface font-headline text-label-lg uppercase tracking-wider transition-colors hover:bg-[#161F30] hover:border-secondary disabled:opacity-50"
               >
-                <span
-                  className="material-symbols-outlined text-[20px] text-secondary"
-                  aria-hidden="true"
-                >
-                  group_add
-                </span>
-                <span>CRIAR SALA 1x1 COM AMIGO</span>
+                CRIAR SALA 1x1 COM AMIGO
               </button>
 
-              {/* Featured Desafio Diário Card */}
+              {/* Featured Desafio Diário Strip */}
               <button
                 type="button"
                 disabled={!selectedClub}
                 onClick={onOpenDaily}
-                className={`broadcast-glass w-full border rounded-lg p-4 flex items-center justify-between gap-3 text-left transition-all duration-state-change disabled:opacity-50 ${
-                  dailyCompleted
-                    ? 'border-primary/60 hover:border-primary'
-                    : 'border-secondary hover:bg-surface-container-high/80'
+                className={`w-full bg-[#111827] border border-white/[0.08] border-l-2 rounded-[3px] p-4 flex items-center justify-between gap-3 text-left transition-colors hover:bg-[#161F30] disabled:opacity-50 ${
+                  dailyCompleted ? 'border-l-primary' : 'border-l-secondary'
                 }`}
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div
-                    className={`w-11 h-11 rounded-sm border flex items-center justify-center shrink-0 ${
-                      dailyCompleted
-                        ? 'bg-primary-container border-primary text-primary'
-                        : 'bg-secondary-container border-secondary text-secondary'
+                <div className="flex flex-col min-w-0 gap-0.5">
+                  <span
+                    className={`font-mono text-[11px] uppercase tracking-widest ${
+                      dailyCompleted ? 'text-primary' : 'text-secondary'
                     }`}
                   >
-                    <span
-                      className="material-symbols-outlined text-[22px]"
-                      style={{ fontVariationSettings: "'FILL' 1" }}
-                      aria-hidden="true"
-                    >
-                      {dailyCompleted ? 'task_alt' : 'calendar_today'}
-                    </span>
-                  </div>
-                  <div className="flex flex-col min-w-0">
-                    <span className="font-headline text-headline-md text-on-surface uppercase leading-none">
-                      DESAFIO DIÁRIO
-                    </span>
-                    <span className="font-body text-body-md text-on-surface-variant truncate">
-                      {dailyCompleted
-                        ? `Concluído hoje • ${dailyCompleted.correct_count}/5 (${formatPoints(dailyCompleted.total_score)} pts)`
-                        : '5 perguntas iguais pra todo mundo • +2 pts pro clube'}
-                    </span>
-                  </div>
+                    {dailyCompleted ? 'CONCLUÍDO HOJE' : 'EDIÇÃO DO DIA • +2 PTS'}
+                  </span>
+                  <span className="font-headline text-headline-md text-on-surface uppercase leading-none">
+                    DESAFIO DIÁRIO
+                  </span>
+                  <span className="font-body text-body-md text-on-surface-variant truncate tabular-nums">
+                    {dailyCompleted
+                      ? `${dailyCompleted.correct_count}/5 acertos — ${formatPoints(dailyCompleted.total_score)} pts`
+                      : '5 perguntas fixas iguais para todos os torcedores'}
+                  </span>
                 </div>
-                <span
-                  className={`font-label text-label-sm uppercase px-2.5 py-1 rounded-full border shrink-0 ${
-                    dailyCompleted
-                      ? 'bg-primary-container border-primary text-on-primary-container'
-                      : 'bg-secondary-container border-secondary text-on-secondary-container'
-                  }`}
-                >
-                  {dailyCompleted ? 'Ver' : 'Jogar'}
+                <span className="font-label text-label-sm uppercase tracking-wider px-3 py-1.5 rounded-[3px] bg-[#161F30] border border-white/10 text-on-surface shrink-0">
+                  {dailyCompleted ? 'Ver resumo' : 'Jogar'}
                 </span>
               </button>
             </section>
           </div>
 
-          {/* Right Column: Top 5 Torcidas de Hoje with Pontos / Aproveitamento Toggle */}
-          <section
-            aria-label="Top 5 Torcidas de Hoje"
-            className="lg:col-span-6 broadcast-glass w-full border rounded-lg p-4 md:p-6 flex flex-col gap-3.5"
-          >
-            <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-outline-variant pb-3">
-              <div className="flex items-center gap-2 min-w-0">
-                <span
-                  className="material-symbols-outlined text-[22px] text-secondary shrink-0"
-                  style={{ fontVariationSettings: "'FILL' 1" }}
-                  aria-hidden="true"
-                >
-                  emoji_events
+          {/* Right Column: Ranking Editorial Table with Underlined Tabs */}
+          <section aria-label="Top 5 Torcidas de Hoje" className="lg:col-span-6 flex flex-col">
+            <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-white/10">
+              <div className="pb-2.5">
+                <span className="font-mono text-[11px] text-secondary uppercase tracking-widest block">
+                  CLASSIFICAÇÃO DIÁRIA
                 </span>
-                <h3 className="font-headline text-headline-md md:text-[26px] text-on-surface uppercase">
+                <h3 className="font-headline text-headline-md md:text-[26px] text-on-surface uppercase leading-tight">
                   Top 5 Torcidas de Hoje
                 </h3>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
-                <div className="inline-flex rounded-sm bg-surface-container-high border border-outline p-0.5">
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-4">
                   <button
                     type="button"
                     onClick={() => onChangeRankingSort('points')}
-                    className={`px-2.5 py-1 rounded-[6px] font-label text-label-sm uppercase transition-colors ${
+                    className={`pb-2.5 font-label text-label-sm uppercase tracking-wider border-b-2 transition-colors -mb-px ${
                       rankingSort === 'points'
-                        ? 'bg-primary text-on-primary'
-                        : 'text-on-surface-variant hover:text-on-surface'
+                        ? 'border-primary text-on-surface'
+                        : 'border-transparent text-on-surface-variant hover:text-on-surface'
                     }`}
                   >
                     Pontos
@@ -263,10 +224,10 @@ export function HomeScreen({
                   <button
                     type="button"
                     onClick={() => onChangeRankingSort('efficiency')}
-                    className={`px-2.5 py-1 rounded-[6px] font-label text-label-sm uppercase transition-colors ${
+                    className={`pb-2.5 font-label text-label-sm uppercase tracking-wider border-b-2 transition-colors -mb-px ${
                       rankingSort === 'efficiency'
-                        ? 'bg-secondary text-on-secondary'
-                        : 'text-on-surface-variant hover:text-on-surface'
+                        ? 'border-secondary text-on-surface'
+                        : 'border-transparent text-on-surface-variant hover:text-on-surface'
                     }`}
                   >
                     Aproveitamento
@@ -275,24 +236,23 @@ export function HomeScreen({
                 <button
                   type="button"
                   onClick={onRefreshRanking}
-                  title="Atualizar ranking"
-                  className="text-primary hover:underline font-label text-label-sm uppercase"
+                  className="pb-2.5 font-mono text-[11px] text-primary uppercase hover:underline"
                 >
-                  ↻
+                  Atualizar
                 </button>
               </div>
             </header>
 
             {top5.length === 0 ? (
-              <p className="font-body text-body-md text-on-surface-variant text-center py-6">
+              <p className="font-body text-body-md text-on-surface-variant py-8 border-b border-white/10">
                 {loading
                   ? 'Carregando ranking...'
                   : rankingSort === 'efficiency'
                     ? 'Nenhum clube atingiu o mínimo de 3 partidas hoje ainda.'
-                    : 'Nenhuma partida ainda hoje. Entre em campo e lidere o ranking!'}
+                    : 'Nenhuma partida registrada hoje. Entre em campo e lidere o ranking.'}
               </p>
             ) : (
-              <ul className="divide-y divide-outline-variant">
+              <ul className="divide-y divide-white/10 border-b border-white/10">
                 {top5.map((entry, idx) => (
                   <li
                     key={entry.club_id}
@@ -300,8 +260,8 @@ export function HomeScreen({
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <span
-                        className={`font-headline text-headline-md w-6 text-center tabular-nums ${
-                          idx === 0 ? 'text-secondary' : 'text-on-surface-variant'
+                        className={`font-mono text-[14px] w-5 text-center tabular-nums ${
+                          idx === 0 ? 'text-secondary font-bold' : 'text-on-surface-variant'
                         }`}
                       >
                         {entry.position}
@@ -341,36 +301,36 @@ export function HomeScreen({
             )}
 
             {rankingSort === 'efficiency' && (
-              <p className="font-mono text-[11px] text-on-surface-variant text-center pt-1">
-                Filtro: clubes com mínimo de 3 partidas no dia
+              <p className="font-mono text-[11px] text-on-surface-variant pt-2.5">
+                Critério: clubes com mínimo de 3 partidas disputadas no dia.
               </p>
             )}
           </section>
         </div>
 
-        {/* Saguão de Desafios Abertos Agora (aparece quando há jogadores aguardando na fila) */}
+        {/* Saguão de Desafios Abertos Agora */}
         {visibleChallenges.length > 0 && (
           <section
             aria-label="Desafios Abertos Agora"
-            className="broadcast-glass w-full border border-primary/40 rounded-lg p-4 md:p-5 flex flex-col gap-3"
+            className="flex flex-col gap-3 pt-6 border-t border-white/10"
           >
             <header className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-primary animate-pulse" />
-                <h2 className="font-headline text-headline-md text-on-surface uppercase">
+                <span className="w-1.5 h-4 bg-primary" />
+                <h2 className="font-headline text-headline-md text-on-surface uppercase tracking-wide">
                   DESAFIOS ABERTOS AGORA
                 </h2>
               </div>
-              <span className="font-mono text-[12px] text-on-surface-variant">
+              <span className="font-mono text-[11px] text-on-surface-variant uppercase tabular-nums">
                 {openChallenges.length} aguardando
               </span>
             </header>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {visibleChallenges.map((ch) => (
                 <article
                   key={ch.challenge_id}
-                  className="rounded-md bg-surface-container-high/80 border border-outline p-3 flex items-center justify-between gap-3"
+                  className="rounded-[3px] bg-[#111827] border border-white/[0.08] p-3 flex items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <ClubBadge club={ch.club} size="sm" />
@@ -378,7 +338,7 @@ export function HomeScreen({
                       <span className="font-title text-title-md text-on-surface truncate leading-tight">
                         {ch.club.name}
                       </span>
-                      <span className="font-mono text-[11px] text-on-surface-variant">
+                      <span className="font-mono text-[11px] text-on-surface-variant tabular-nums">
                         Aguardando há {formatWait(ch.waiting_seconds)}
                       </span>
                     </div>
@@ -387,7 +347,7 @@ export function HomeScreen({
                     type="button"
                     disabled={!selectedClub}
                     onClick={() => onAcceptChallenge(ch.challenge_id)}
-                    className="px-3.5 py-2 rounded-sm bg-primary text-on-primary font-headline text-label-md uppercase tracking-wide hover:brightness-110 shrink-0 disabled:opacity-50"
+                    className="px-3.5 py-2 rounded-[3px] bg-primary text-on-primary font-headline text-label-md uppercase tracking-wider hover:brightness-110 shrink-0 disabled:opacity-50"
                   >
                     ACEITAR
                   </button>
@@ -396,6 +356,10 @@ export function HomeScreen({
             </div>
           </section>
         )}
+
+        <div className="mt-auto pt-4">
+          <SiteFooter onNavigateLegal={onNavigateLegal} />
+        </div>
       </div>
     </div>
   );

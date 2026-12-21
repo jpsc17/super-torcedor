@@ -38,7 +38,7 @@ export function GroupPodiumScreen({
         pixelRatio: 2,
         width: 540,
         height: 960,
-        backgroundColor: '#070B14',
+        backgroundColor: '#090D16',
       });
       const blob = await (await fetch(dataUrl)).blob();
       const file = new File([blob], `super-torcedor-sala-${result.room_code}.png`, {
@@ -49,17 +49,17 @@ export function GroupPodiumScreen({
         await navigator.share({
           title: `SUPER TORCEDOR — Sala ${result.room_code}`,
           text: first
-            ? `${first.nickname} (${first.club.name}) foi o campeão da Sala da Galera com ${formatPoints(first.score)} pts!`
-            : 'Resultado da Sala da Galera!',
+            ? `${first.nickname} (${first.club.name}) foi campeão da Sala da Galera com ${formatPoints(first.score)} pts.`
+            : 'Resultado da Sala da Galera',
           files: [file],
         });
-        setFeedback('Card compartilhado!');
+        setFeedback('Card compartilhado.');
       } else {
         const link = document.createElement('a');
         link.download = `super-torcedor-sala-${result.room_code}.png`;
         link.href = dataUrl;
         link.click();
-        setFeedback('Card PNG 9:16 baixado!');
+        setFeedback('Card PNG 9:16 baixado.');
       }
     } catch {
       setFeedback('Não foi possível gerar o card.');
@@ -71,26 +71,23 @@ export function GroupPodiumScreen({
   return (
     <div className="stadium-backdrop min-h-screen w-full relative overflow-x-hidden flex flex-col justify-center px-4 py-6 md:px-6 md:py-10">
       <PitchLines />
-      <div className="victory-glow pointer-events-none fixed inset-x-0 top-0 h-96" />
 
       <div className="relative z-10 w-full max-w-2xl mx-auto flex flex-col gap-6">
-        {/* Header */}
-        <header className="flex flex-col items-center text-center gap-2">
-          <span className="font-label text-label-sm text-secondary uppercase tracking-wider">
-            Sala {result.room_code} • {result.total_players} jogadores • {result.total_rounds} rodadas
+        <header className="flex flex-col gap-1 border-l-2 border-secondary pl-4">
+          <span className="font-mono text-[11px] text-secondary uppercase tracking-widest tabular-nums">
+            SALA {result.room_code} • {result.total_players} JOGADORES • {result.total_rounds} RODADAS
           </span>
-          <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface uppercase tracking-tight">
+          <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface uppercase tracking-tight leading-none">
             PÓDIO DA <span className="text-secondary">GALERA</span>
           </h1>
         </header>
 
-        {/* Visual Podium Top 3 */}
+        {/* Pódio Top 3 */}
         <section className="grid grid-cols-3 items-end gap-2.5 md:gap-4 pt-2">
-          {/* 2º Lugar */}
-          <div className="broadcast-glass border rounded-lg p-3 md:p-4 flex flex-col items-center gap-2 text-center min-h-[168px] justify-end">
+          <div className="bg-[#111827] border border-white/[0.08] rounded-[3px] p-3 md:p-4 flex flex-col items-center gap-2 text-center min-h-[164px] justify-end">
             {second ? (
               <>
-                <span className="font-headline text-headline-md text-on-surface-variant">2º</span>
+                <span className="font-mono text-[13px] text-on-surface-variant">2º</span>
                 <ClubBadge club={second.club} size="md" />
                 <span className="font-title text-body-md md:text-title-md text-on-surface truncate w-full">
                   {second.nickname}
@@ -100,20 +97,15 @@ export function GroupPodiumScreen({
                 </span>
               </>
             ) : (
-              <span className="text-on-surface-variant font-label text-label-sm">—</span>
+              <span className="text-on-surface-variant font-mono text-[12px]">—</span>
             )}
           </div>
 
-          {/* 1º Lugar (Destaque Dourado) */}
-          <div className="broadcast-glass border-2 border-secondary rounded-lg p-3.5 md:p-5 flex flex-col items-center gap-2 text-center min-h-[205px] justify-end shadow-[0_0_24px_rgba(250,204,21,0.22)]">
+          <div className="bg-[#161F30] border border-secondary border-t-4 rounded-[3px] p-3.5 md:p-5 flex flex-col items-center gap-2 text-center min-h-[196px] justify-end">
             {first && (
               <>
-                <span
-                  className="material-symbols-outlined text-[30px] text-secondary"
-                  style={{ fontVariationSettings: "'FILL' 1" }}
-                  aria-hidden="true"
-                >
-                  emoji_events
+                <span className="font-mono text-[11px] text-secondary uppercase tracking-widest">
+                  1º CAMPEÃO
                 </span>
                 <ClubBadge club={first.club} size="lg" highlighted />
                 <span className="font-title text-title-md md:text-title-lg text-on-surface truncate w-full">
@@ -126,11 +118,10 @@ export function GroupPodiumScreen({
             )}
           </div>
 
-          {/* 3º Lugar */}
-          <div className="broadcast-glass border rounded-lg p-3 md:p-4 flex flex-col items-center gap-2 text-center min-h-[150px] justify-end">
+          <div className="bg-[#111827] border border-white/[0.08] rounded-[3px] p-3 md:p-4 flex flex-col items-center gap-2 text-center min-h-[146px] justify-end">
             {third ? (
               <>
-                <span className="font-headline text-headline-md text-on-surface-variant">3º</span>
+                <span className="font-mono text-[13px] text-on-surface-variant">3º</span>
                 <ClubBadge club={third.club} size="md" />
                 <span className="font-title text-body-md md:text-title-md text-on-surface truncate w-full">
                   {third.nickname}
@@ -140,35 +131,27 @@ export function GroupPodiumScreen({
                 </span>
               </>
             ) : (
-              <span className="text-on-surface-variant font-label text-label-sm">—</span>
+              <span className="text-on-surface-variant font-mono text-[12px]">—</span>
             )}
           </div>
         </section>
 
         {result.ranking_points_awarded > 0 && first && (
-          <div className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-primary-container border border-primary text-on-primary-container text-center">
-            <span
-              className="material-symbols-outlined text-[18px] text-primary shrink-0"
-              style={{ fontVariationSettings: "'FILL' 1" }}
-              aria-hidden="true"
-            >
-              trending_up
-            </span>
-            <span className="font-label text-label-md">
-              +{result.ranking_points_awarded} pts somados para o {first.club.name} no ranking de hoje!
-            </span>
+          <div className="w-full border-l-2 border-primary bg-[#111827] px-4 py-2.5 font-mono text-[12px] text-primary">
+            +{result.ranking_points_awarded} pts somados para o {first.club.name} no ranking de hoje.
           </div>
         )}
 
-        {/* Tabela Completa + Badge Lanterna */}
-        <section className="broadcast-glass border rounded-lg p-4 md:p-5 flex flex-col gap-2">
-          <h2 className="font-headline text-headline-md text-on-surface uppercase border-b border-outline-variant pb-2">
+        {/* Tabela Completa */}
+        <section className="flex flex-col gap-2">
+          <h2 className="font-headline text-headline-md text-on-surface uppercase pb-2 border-b border-white/10">
             Classificação Completa
           </h2>
-          <ul className="divide-y divide-outline-variant max-h-72 overflow-y-auto pr-1">
+          <ul className="divide-y divide-white/10 border-b border-white/10 max-h-72 overflow-y-auto">
             {result.leaderboard.map((entry) => {
               const isMe = entry.client_id === myClientId;
-              const isLanterna = lastId !== null && entry.client_id === lastId && result.leaderboard.length >= 2;
+              const isLanterna =
+                lastId !== null && entry.client_id === lastId && result.leaderboard.length >= 2;
               return (
                 <li
                   key={entry.client_id}
@@ -176,8 +159,8 @@ export function GroupPodiumScreen({
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span
-                      className={`font-headline text-headline-md w-6 text-center tabular-nums ${
-                        entry.rank === 1 ? 'text-secondary' : 'text-on-surface-variant'
+                      className={`font-mono text-[13px] w-6 text-center tabular-nums ${
+                        entry.rank === 1 ? 'text-secondary font-bold' : 'text-on-surface-variant'
                       }`}
                     >
                       {entry.rank}
@@ -189,17 +172,17 @@ export function GroupPodiumScreen({
                         {isMe ? ' (você)' : ''}
                       </span>
                       {isLanterna && (
-                        <span className="px-2 py-0.5 rounded-full bg-error-container border border-error text-on-error-container font-label text-[10px] uppercase shrink-0">
-                          Lanterna 🔦
+                        <span className="px-2 py-0.5 rounded-[3px] bg-error-container border border-error text-on-error-container font-mono text-[10px] uppercase shrink-0">
+                          LANTERNA
                         </span>
                       )}
                     </div>
                   </div>
-                  <div className="flex items-center gap-3 shrink-0">
-                    <span className="font-label text-label-sm text-on-surface-variant hidden sm:inline">
+                  <div className="flex items-center gap-3 shrink-0 tabular-nums">
+                    <span className="font-mono text-[11px] text-on-surface-variant hidden sm:inline">
                       {entry.correct_count}/{result.total_rounds}
                     </span>
-                    <span className="font-mono text-mono-md text-primary tabular-nums">
+                    <span className="font-mono text-mono-md text-primary">
                       {formatPoints(entry.score)} pts
                     </span>
                   </div>
@@ -210,34 +193,27 @@ export function GroupPodiumScreen({
         </section>
 
         {feedback && (
-          <p className="font-label text-label-sm text-secondary uppercase text-center">{feedback}</p>
+          <p className="font-mono text-[12px] text-secondary uppercase text-center">{feedback}</p>
         )}
 
-        {/* Botões */}
         <footer className="flex flex-col gap-3">
           <div className={`grid grid-cols-1 ${isHost ? 'sm:grid-cols-2' : ''} gap-3`}>
             <button
               type="button"
               onClick={handleShareChampionCard}
               disabled={generating}
-              className="w-full inline-flex items-center justify-center gap-2 min-h-14 px-5 py-3 rounded bg-secondary text-on-secondary font-headline text-label-lg uppercase tracking-wide hover:brightness-110 disabled:opacity-60"
+              className="w-full inline-flex items-center justify-center min-h-14 px-5 py-3 rounded-[3px] bg-secondary text-on-secondary font-headline text-label-lg uppercase tracking-wider hover:brightness-110 disabled:opacity-60"
             >
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                share
-              </span>
-              <span>{generating ? 'GERANDO CARD...' : 'COMPARTILHAR CARD DO CAMPEÃO'}</span>
+              {generating ? 'GERANDO CARD...' : 'COMPARTILHAR CARD DO CAMPEÃO'}
             </button>
 
             {isHost && (
               <button
                 type="button"
                 onClick={onRestartMatch}
-                className="cta-glow w-full inline-flex items-center justify-center gap-2 min-h-14 px-5 py-3 rounded bg-primary text-on-primary font-headline text-label-lg uppercase tracking-wide hover:brightness-110"
+                className="w-full inline-flex items-center justify-center min-h-14 px-5 py-3 rounded-[3px] bg-primary text-on-primary font-headline text-label-lg uppercase tracking-wider hover:brightness-110"
               >
-                <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
-                  replay
-                </span>
-                <span>NOVA PARTIDA (MESMA SALA)</span>
+                NOVA PARTIDA (MESMA SALA)
               </button>
             )}
           </div>
@@ -251,38 +227,36 @@ export function GroupPodiumScreen({
           <button
             type="button"
             onClick={onLeave}
-            className="w-full inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded text-on-surface-variant font-label text-label-md uppercase hover:text-on-surface"
+            className="w-full inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-[3px] text-on-surface-variant font-label text-label-md uppercase hover:text-on-surface"
           >
             Sair da sala
           </button>
         </footer>
       </div>
 
-      {/* Off-screen 9:16 Champion Card (540x960 @2x = 1080x1920 PNG) */}
+      {/* Off-screen 9:16 Champion Card */}
       <div className="fixed -left-[9999px] top-0 pointer-events-none" aria-hidden="true">
         <div
           ref={cardRef}
-          style={{ width: '540px', height: '960px' }}
-          className="stadium-backdrop relative flex flex-col items-center justify-between px-10 py-14 text-center overflow-hidden"
+          style={{ width: '540px', height: '960px', backgroundColor: '#090D16' }}
+          className="relative flex flex-col items-center justify-between px-10 py-14 text-center overflow-hidden"
         >
-          <div className="victory-glow absolute inset-x-0 top-0 h-[420px]" />
-
           <div className="relative z-10 flex flex-col items-center gap-3">
-            <div className="inline-flex items-center px-5 py-2 rounded-full bg-secondary-container border-2 border-secondary">
-              <span className="font-headline text-[18px] text-secondary uppercase tracking-widest font-extrabold">
+            <div className="px-5 py-2 bg-[#111827] border border-secondary">
+              <span className="font-mono text-[15px] text-secondary uppercase tracking-widest font-bold">
                 CAMPEÃO DA SALA DA GALERA
               </span>
             </div>
             <h2 className="font-display text-[50px] leading-none text-on-surface uppercase font-extrabold">
               SALA {result.room_code}
             </h2>
-            <span className="font-label text-[16px] text-on-surface-variant uppercase">
+            <span className="font-mono text-[14px] text-on-surface-variant uppercase tabular-nums">
               {result.total_players} jogadores • {result.total_rounds} rodadas
             </span>
           </div>
 
           {first && (
-            <div className="relative z-10 w-full broadcast-glass border-2 border-secondary rounded-xl p-8 flex flex-col items-center gap-5">
+            <div className="relative z-10 w-full bg-[#111827] border border-white/15 border-t-4 border-t-secondary p-8 flex flex-col items-center gap-5">
               <ClubBadge club={first.club} size="xl" highlighted />
               <div className="flex flex-col gap-1">
                 <span className="font-display text-[42px] leading-none text-on-surface uppercase font-extrabold">
@@ -297,19 +271,27 @@ export function GroupPodiumScreen({
               </span>
 
               {(second || third) && (
-                <div className="w-full border-t border-outline-variant pt-4 flex justify-around text-center">
+                <div className="w-full border-t border-white/10 pt-4 flex justify-around text-center">
                   {second && (
                     <div>
-                      <span className="font-label text-[13px] text-on-surface-variant block">2º LUGAR</span>
-                      <span className="font-title text-[17px] text-on-surface font-bold block">{second.nickname}</span>
-                      <span className="font-mono text-[14px] text-on-surface-variant">{formatPoints(second.score)}</span>
+                      <span className="font-mono text-[12px] text-on-surface-variant block">2º LUGAR</span>
+                      <span className="font-title text-[17px] text-on-surface font-bold block">
+                        {second.nickname}
+                      </span>
+                      <span className="font-mono text-[14px] text-on-surface-variant tabular-nums">
+                        {formatPoints(second.score)}
+                      </span>
                     </div>
                   )}
                   {third && (
                     <div>
-                      <span className="font-label text-[13px] text-on-surface-variant block">3º LUGAR</span>
-                      <span className="font-title text-[17px] text-on-surface font-bold block">{third.nickname}</span>
-                      <span className="font-mono text-[14px] text-on-surface-variant">{formatPoints(third.score)}</span>
+                      <span className="font-mono text-[12px] text-on-surface-variant block">3º LUGAR</span>
+                      <span className="font-title text-[17px] text-on-surface font-bold block">
+                        {third.nickname}
+                      </span>
+                      <span className="font-mono text-[14px] text-on-surface-variant tabular-nums">
+                        {formatPoints(third.score)}
+                      </span>
                     </div>
                   )}
                 </div>

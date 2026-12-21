@@ -12,6 +12,8 @@ import {
   getSavedDailyResult,
   saveClubId,
 } from './config';
+import { CookieBanner } from './components/CookieBanner';
+import type { LegalRoute } from './components/SiteFooter';
 import { AdminScreen } from './screens/AdminScreen';
 import { ArenaDuelScreen } from './screens/ArenaDuelScreen';
 import { ClubsScreen } from './screens/ClubsScreen';
@@ -21,6 +23,7 @@ import { GroupLobbyScreen } from './screens/GroupLobbyScreen';
 import { GroupPodiumScreen } from './screens/GroupPodiumScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { LandingScreen } from './screens/LandingScreen';
+import { LegalPageScreen } from './screens/LegalPageScreen';
 import { MatchResultScreen } from './screens/MatchResultScreen';
 import { MatchmakingScreen } from './screens/MatchmakingScreen';
 import type {
@@ -60,10 +63,17 @@ function isAdminPath(): boolean {
   return /^\/admin\/?$/i.test(window.location.pathname);
 }
 
+function extractLegalRouteFromUrl(): LegalRoute | null {
+  const match = window.location.pathname.match(/^\/(regras|privacidade|termos|parcerias)\/?$/i);
+  return match ? (match[1].toLowerCase() as LegalRoute) : null;
+}
+
 export function App() {
   const [clientId] = useState<string>(() => getOrCreateClientId());
+  const [legalPage, setLegalPage] = useState<LegalRoute>(() => extractLegalRouteFromUrl() || 'regras');
   const [screen, setScreen] = useState<Screen>(() => {
     if (isAdminPath()) return 'admin';
+    if (extractLegalRouteFromUrl()) return 'legal';
     if (extractGroupRoomCodeFromUrl()) return 'group_lobby';
     return 'landing';
   });
@@ -162,13 +172,15 @@ export function App() {
       setLoading(true);
       setError(null);
       try {
-        const [clubsData, rankingData] = await Promise.all([
+        const [clubsData, rankingData, statsData] = await Promise.all([
           fetchClubs(),
           fetchTodayRanking('points').catch(() => [] as RankingEntry[]),
+          fetchLiveStats().catch(() => null),
         ]);
         if (!active) return;
         setClubs(clubsData);
         setRanking(rankingData);
+        if (statsData) setLiveStats(statsData);
 
         const savedId = getSavedClubId();
         const found = savedId ? clubsData.find((c) => c.id === savedId) : null;
@@ -206,15 +218,36 @@ export function App() {
     }
   }, []);
 
-  // Polling de desafios abertos e online_now a cada 5s enquanto estiver na Home
+  // Polling de desafios abertos e online_now a cada 5s na Home e Landing
   useEffect(() => {
-    if (screen !== 'home') return;
+    if (screen !== 'home' && screen !== 'landing') return;
     void loadLobbyTelemetry();
     const id = window.setInterval(() => {
       void loadLobbyTelemetry();
     }, 5000);
     return () => window.clearInterval(id);
   }, [screen, loadLobbyTelemetry]);
+
+  // Suporte ao botão voltar/avançar do navegador para rotas legais e admin
+  useEffect(() => {
+    const handlePopState = () => {
+      if (isAdminPath()) {
+        setScreen('admin');
+        return;
+      }
+      const legal = extractLegalRouteFromUrl();
+      if (legal) {
+        setLegalPage(legal);
+        setScreen('legal');
+        return;
+      }
+      if (window.location.pathname === '/' && (screen === 'legal' || screen === 'admin')) {
+        setScreen('home');
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [screen]);
 
   // Tolerância anti-cola mobile (> 1500ms oculto durante rodada 1x1 ou Sala da Galera)
   useEffect(() => {
@@ -637,178 +670,213 @@ export function App() {
     setScreen('home');
   };
 
-  if (screen === 'admin') {
-    return (
-      <AdminScreen
-        onBackHome={() => {
-          window.history.replaceState({}, '', '/');
-          setScreen('home');
-        }}
-      />
-    );
-  }
+  const handleNavigateLegal = (route: LegalRoute) => {
+    setLegalPage(route);
+    window.history.pushState({}, '', `/${route}`);
+    setScreen('legal');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
-  if (screen === 'clubs') {
+  const showCookieBanner =
+    screen !== 'arena' && screen !== 'group_arena' && screen !== 'daily';
+
+  const renderScreen = () => {
+    if (screen === 'admin') {
+      return (
+        <AdminScreen
+          onBackHome={() => {
+            window.history.replaceState({}, '', '/');
+            setScreen('home');
+          }}
+        />
+      );
+    }
+
+    if (screen === 'legal') {
+      return (
+        <LegalPageScreen
+          page={legalPage}
+          onNavigateLegal={handleNavigateLegal}
+          onBackHome={() => {
+            window.history.pushState({}, '', '/');
+            setScreen('home');
+          }}
+        />
+      );
+    }
+
+    if (screen === 'clubs') {
+      return (
+        <ClubsScreen
+          clubs={clubs}
+          selectedClub={selectedClub}
+          onConfirm={(club) => {
+            handleSelectClub(club);
+            setScreen('home');
+          }}
+          onBack={() => setScreen('home')}
+        />
+      );
+    }
+
+    if (screen === 'group_lobby') {
+      return (
+        <GroupLobbyScreen
+          clubs={clubs}
+          selectedClub={selectedClub}
+          clientId={clientId}
+          initialRoomCode={initialGroupCode}
+          lobby={groupLobby}
+          connected={groupConnected}
+          error={error}
+          onSelectClub={handleSelectClub}
+          onCreateAndJoin={(nick, club, r) => void handleCreateAndJoinGroup(nick, club, r)}
+          onJoinExisting={handleJoinExistingGroup}
+          onChangeClubInLobby={handleChangeClubInLobby}
+          onStartMatch={handleStartGroupMatch}
+          onLeave={handleLeaveGroup}
+        />
+      );
+    }
+
+    if (screen === 'group_arena' && selectedClub) {
+      return (
+        <GroupArenaScreen
+          roomCode={groupLobby?.room_code || initialGroupCode || '----'}
+          myClub={selectedClub}
+          myClientId={clientId}
+          totalRounds={groupTotalRounds}
+          currentRound={groupRound}
+          progress={groupProgress}
+          roundResult={groupRoundResult}
+          selectedIndex={groupSelectedIndex}
+          myScore={groupMyScore}
+          myRank={groupMyRank}
+          totalPlayers={groupTotalPlayers}
+          onSubmitAnswer={handleSubmitGroupAnswer}
+        />
+      );
+    }
+
+    if (screen === 'group_podium' && groupMatchEnd) {
+      return (
+        <GroupPodiumScreen
+          result={groupMatchEnd}
+          myClientId={clientId}
+          onRestartMatch={handleRestartGroupMatch}
+          onLeave={handleLeaveGroup}
+        />
+      );
+    }
+
+    if (screen === 'daily' && selectedClub) {
+      return (
+        <DailyChallengeScreen
+          selectedClub={selectedClub}
+          onBackHome={() => {
+            void loadRanking();
+            setScreen('home');
+          }}
+          onCompleted={(res) => {
+            setDailyCompleted(res);
+            void loadRanking();
+          }}
+        />
+      );
+    }
+
+    if (screen === 'matchmaking' && selectedClub) {
+      return (
+        <MatchmakingScreen
+          selectedClub={selectedClub}
+          mode={queueMode}
+          roomCode={roomCode}
+          statusMessage={statusMessage}
+          queueStatus={queueStatus}
+          onPlayBotNow={handlePlayBotNow}
+          onCancel={handleCancelMatchmaking}
+        />
+      );
+    }
+
+    if (screen === 'arena' && match) {
+      return (
+        <ArenaDuelScreen
+          match={match}
+          currentRound={currentRound}
+          roundResult={roundResult}
+          selectedIndex={selectedIndex}
+          opponentAnswered={opponentAnswered}
+          playerScore={playerScore}
+          opponentScore={opponentScore}
+          onSubmitAnswer={handleSubmitAnswer}
+        />
+      );
+    }
+
+    if (screen === 'result' && matchEnd) {
+      return (
+        <MatchResultScreen
+          result={matchEnd}
+          playerCorrectCount={playerCorrectCount}
+          opponentCorrectCount={opponentCorrectCount}
+          onRematch={handlePlayRandom}
+          onGoHome={() => {
+            void loadRanking();
+            setScreen('home');
+          }}
+        />
+      );
+    }
+
+    if (screen === 'home') {
+      return (
+        <HomeScreen
+          selectedClub={selectedClub}
+          ranking={ranking}
+          rankingSort={rankingSort}
+          openChallenges={openChallenges}
+          liveStats={liveStats}
+          loading={loading}
+          error={error}
+          dailyCompleted={dailyCompleted}
+          onChangeRankingSort={handleChangeRankingSort}
+          onOpenClubs={() => setScreen('clubs')}
+          onOpenLanding={() => setScreen('landing')}
+          onOpenDaily={() => setScreen('daily')}
+          onOpenGroupRoom={handleOpenGroupEntry}
+          onAcceptChallenge={handleAcceptChallenge}
+          onPlayRandom={handlePlayRandom}
+          onCreateRoom={handleCreateRoom}
+          onRefreshRanking={() => void loadRanking()}
+          onNavigateLegal={handleNavigateLegal}
+        />
+      );
+    }
+
     return (
-      <ClubsScreen
+      <LandingScreen
         clubs={clubs}
-        selectedClub={selectedClub}
-        onConfirm={(club) => {
-          handleSelectClub(club);
-          setScreen('home');
-        }}
-        onBack={() => setScreen('home')}
-      />
-    );
-  }
-
-  if (screen === 'group_lobby') {
-    return (
-      <GroupLobbyScreen
-        clubs={clubs}
-        selectedClub={selectedClub}
-        clientId={clientId}
-        initialRoomCode={initialGroupCode}
-        lobby={groupLobby}
-        connected={groupConnected}
-        error={error}
-        onSelectClub={handleSelectClub}
-        onCreateAndJoin={(nick, club, r) => void handleCreateAndJoinGroup(nick, club, r)}
-        onJoinExisting={handleJoinExistingGroup}
-        onChangeClubInLobby={handleChangeClubInLobby}
-        onStartMatch={handleStartGroupMatch}
-        onLeave={handleLeaveGroup}
-      />
-    );
-  }
-
-  if (screen === 'group_arena' && selectedClub) {
-    return (
-      <GroupArenaScreen
-        roomCode={groupLobby?.room_code || initialGroupCode || '----'}
-        myClub={selectedClub}
-        myClientId={clientId}
-        totalRounds={groupTotalRounds}
-        currentRound={groupRound}
-        progress={groupProgress}
-        roundResult={groupRoundResult}
-        selectedIndex={groupSelectedIndex}
-        myScore={groupMyScore}
-        myRank={groupMyRank}
-        totalPlayers={groupTotalPlayers}
-        onSubmitAnswer={handleSubmitGroupAnswer}
-      />
-    );
-  }
-
-  if (screen === 'group_podium' && groupMatchEnd) {
-    return (
-      <GroupPodiumScreen
-        result={groupMatchEnd}
-        myClientId={clientId}
-        onRestartMatch={handleRestartGroupMatch}
-        onLeave={handleLeaveGroup}
-      />
-    );
-  }
-
-  if (screen === 'daily' && selectedClub) {
-    return (
-      <DailyChallengeScreen
-        selectedClub={selectedClub}
-        onBackHome={() => {
-          void loadRanking();
-          setScreen('home');
-        }}
-        onCompleted={(res) => {
-          setDailyCompleted(res);
-          void loadRanking();
-        }}
-      />
-    );
-  }
-
-  if (screen === 'matchmaking' && selectedClub) {
-    return (
-      <MatchmakingScreen
-        selectedClub={selectedClub}
-        mode={queueMode}
-        roomCode={roomCode}
-        statusMessage={statusMessage}
-        queueStatus={queueStatus}
-        onPlayBotNow={handlePlayBotNow}
-        onCancel={handleCancelMatchmaking}
-      />
-    );
-  }
-
-  if (screen === 'arena' && match) {
-    return (
-      <ArenaDuelScreen
-        match={match}
-        currentRound={currentRound}
-        roundResult={roundResult}
-        selectedIndex={selectedIndex}
-        opponentAnswered={opponentAnswered}
-        playerScore={playerScore}
-        opponentScore={opponentScore}
-        onSubmitAnswer={handleSubmitAnswer}
-      />
-    );
-  }
-
-  if (screen === 'result' && matchEnd) {
-    return (
-      <MatchResultScreen
-        result={matchEnd}
-        playerCorrectCount={playerCorrectCount}
-        opponentCorrectCount={opponentCorrectCount}
-        onRematch={handlePlayRandom}
-        onGoHome={() => {
-          void loadRanking();
-          setScreen('home');
-        }}
-      />
-    );
-  }
-
-  if (screen === 'home') {
-    return (
-      <HomeScreen
         selectedClub={selectedClub}
         ranking={ranking}
-        rankingSort={rankingSort}
-        openChallenges={openChallenges}
         liveStats={liveStats}
         loading={loading}
-        error={error}
-        dailyCompleted={dailyCompleted}
-        onChangeRankingSort={handleChangeRankingSort}
+        onSelectClub={handleSelectClub}
+        onGoHome={() => setScreen('home')}
         onOpenClubs={() => setScreen('clubs')}
-        onOpenLanding={() => setScreen('landing')}
-        onOpenDaily={() => setScreen('daily')}
-        onOpenGroupRoom={handleOpenGroupEntry}
-        onAcceptChallenge={handleAcceptChallenge}
         onPlayRandom={handlePlayRandom}
+        onOpenGroupRoom={handleOpenGroupEntry}
         onCreateRoom={handleCreateRoom}
-        onRefreshRanking={() => void loadRanking()}
+        onNavigateLegal={handleNavigateLegal}
       />
     );
-  }
+  };
 
   return (
-    <LandingScreen
-      clubs={clubs}
-      selectedClub={selectedClub}
-      ranking={ranking}
-      loading={loading}
-      onSelectClub={handleSelectClub}
-      onGoHome={() => setScreen('home')}
-      onOpenClubs={() => setScreen('clubs')}
-      onPlayRandom={handlePlayRandom}
-      onOpenGroupRoom={handleOpenGroupEntry}
-      onCreateRoom={handleCreateRoom}
-    />
+    <>
+      {renderScreen()}
+      {showCookieBanner && <CookieBanner onOpenPrivacy={handleNavigateLegal} />}
+    </>
   );
 }
 

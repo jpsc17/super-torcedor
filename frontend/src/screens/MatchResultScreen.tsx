@@ -29,21 +29,21 @@ export function MatchResultScreen({
 
   const headline = isWin ? (
     <>
-      VITÓRIA! VOCÊ É <span className="text-primary">SUPER TORCEDOR</span>
+      VITÓRIA — <span className="text-primary">SUPER TORCEDOR</span>
     </>
   ) : isDraw ? (
     <>
-      EMPATE! <span className="text-secondary">CLÁSSICO EQUILIBRADO</span>
+      EMPATE — <span className="text-secondary">CLÁSSICO EQUILIBRADO</span>
     </>
   ) : (
     <>
-      FIM DE JOGO! <span className="text-error">REVANCHE À VISTA</span>
+      FIM DE JOGO — <span className="text-error">REVANCHE À VISTA</span>
     </>
   );
 
   const rankingMessage =
     result.ranking_points_awarded === 5
-      ? '+5 pts (Clássico!) para o seu clube no ranking de hoje'
+      ? '+5 pts (Clássico) para o seu clube no ranking de hoje'
       : result.ranking_points_awarded === 3
         ? '+3 pts para o seu clube no ranking de hoje'
         : result.ranking_points_awarded === 1
@@ -52,7 +52,7 @@ export function MatchResultScreen({
             : '+1 pt para o seu clube no ranking de hoje'
           : result.is_bot_match && isWin
             ? 'Limite diário de 5 pts contra Bot atingido hoje'
-            : '0 pts somados no ranking — tente novamente!';
+            : '0 pts somados no ranking — tente novamente';
 
   const handleShareCard = async () => {
     if (!shareCardRef.current || generating) return;
@@ -64,7 +64,7 @@ export function MatchResultScreen({
         pixelRatio: 2,
         width: 540,
         height: 960,
-        backgroundColor: '#070B14',
+        backgroundColor: '#090D16',
       });
 
       const blob = await (await fetch(dataUrl)).blob();
@@ -76,13 +76,13 @@ export function MatchResultScreen({
           text: `${result.you.club.name} ${result.you.score} x ${result.opponent.score} ${result.opponent.club.name}`,
           files: [file],
         });
-        setShareFeedback('Card compartilhado!');
+        setShareFeedback('Card compartilhado.');
       } else {
         const link = document.createElement('a');
         link.download = 'super-torcedor-resultado.png';
         link.href = dataUrl;
         link.click();
-        setShareFeedback('Card PNG 9:16 baixado!');
+        setShareFeedback('Card PNG 9:16 baixado.');
       }
     } catch {
       setShareFeedback('Não foi possível gerar o card.');
@@ -94,141 +94,106 @@ export function MatchResultScreen({
   return (
     <div className="stadium-backdrop min-h-screen w-full relative overflow-x-hidden flex flex-col justify-center px-4 py-6 md:px-6 md:py-10">
       <PitchLines />
-      <div className="victory-glow pointer-events-none fixed inset-x-0 top-0 h-96" />
 
       <div className="relative z-10 w-full max-w-xl mx-auto flex flex-col gap-6">
-        {/* Victory / Result Header */}
-        <header className="flex flex-col items-center text-center gap-2.5">
-          <div
-            className={`w-16 h-16 md:w-20 md:h-20 rounded-full border-2 flex items-center justify-center ${
-              isWin
-                ? 'bg-secondary-container border-secondary'
-                : isDraw
-                  ? 'bg-surface-container-high border-outline'
-                  : 'bg-error-container border-error'
-            }`}
-          >
-            <span
-              className={`material-symbols-outlined text-[34px] md:text-[42px] ${
-                isWin ? 'text-secondary' : isDraw ? 'text-on-surface' : 'text-error'
-              }`}
-              style={{ fontVariationSettings: "'FILL' 1" }}
-              aria-hidden="true"
-            >
-              {isWin ? 'emoji_events' : isDraw ? 'handshake' : 'sports_soccer'}
-            </span>
-          </div>
-          <span className="font-label text-label-sm text-secondary uppercase tracking-wider">
+        <header
+          className={`flex flex-col gap-1.5 border-l-2 pl-4 ${
+            isWin ? 'border-primary' : isDraw ? 'border-secondary' : 'border-error'
+          }`}
+        >
+          <span className="font-mono text-[11px] text-secondary uppercase tracking-widest tabular-nums">
             Fim de Jogo • {result.total_rounds} Rodadas
             {result.went_to_penalties ? ' (Pênaltis)' : ''}
           </span>
-          <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface uppercase tracking-tight text-balance">
+          <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface uppercase tracking-tight leading-none">
             {headline}
           </h1>
         </header>
 
-        {/* Final Scoreboard Card */}
-        <article className="broadcast-glass w-full border rounded-lg p-5 md:p-7 flex flex-col items-center gap-5">
+        {/* Final Scoreboard */}
+        <article className="bg-[#111827] border border-white/[0.08] rounded-[3px] p-5 md:p-7 flex flex-col gap-5">
           <div className="w-full grid grid-cols-3 items-center gap-3 text-center">
-            {/* Player */}
             <div className="flex flex-col items-center gap-2">
               <ClubBadge club={result.you.club} size="lg" highlighted={isWin} />
               <span className="font-title text-title-md text-on-surface leading-tight">
                 {result.you.club.name}
               </span>
-              <span className="font-label text-label-sm text-primary uppercase">
+              <span className="font-mono text-[11px] text-primary uppercase tabular-nums">
                 {playerCorrectCount}/{result.total_rounds} acertos
               </span>
             </div>
 
-            {/* Final Score */}
             <div className="flex flex-col items-center gap-1">
-              <span className="font-label text-label-sm text-on-surface-variant uppercase">
+              <span className="font-mono text-[11px] text-on-surface-variant uppercase">
                 Placar Final
               </span>
               <div className="flex items-baseline gap-1.5 tabular-nums">
                 <span className="font-headline text-headline-lg-mobile md:text-headline-lg text-primary">
                   {formatPoints(result.you.score)}
                 </span>
-                <span className="font-body text-body-md text-on-surface-variant">x</span>
+                <span className="font-body text-body-md text-on-surface-variant">×</span>
                 <span className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface-variant">
                   {formatPoints(result.opponent.score)}
                 </span>
               </div>
               {result.went_to_penalties && (
-                <span className="font-mono text-[11px] text-secondary uppercase">
-                  Pên: {result.you.penalty_goals} x {result.opponent.penalty_goals}
+                <span className="font-mono text-[11px] text-secondary uppercase tabular-nums">
+                  Pên: {result.you.penalty_goals} × {result.opponent.penalty_goals}
                 </span>
               )}
             </div>
 
-            {/* Rival */}
             <div className="flex flex-col items-center gap-2">
               <ClubBadge club={result.opponent.club} size="lg" />
               <span className="font-title text-title-md text-on-surface leading-tight">
                 {result.opponent.club.name}
               </span>
-              <span className="font-label text-label-sm text-on-surface-variant uppercase">
+              <span className="font-mono text-[11px] text-on-surface-variant uppercase tabular-nums">
                 {opponentCorrectCount}/{result.total_rounds} acertos
               </span>
             </div>
           </div>
 
-          {/* Ranking Impact Pill */}
           <div
             role="status"
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-primary-container border border-primary text-on-primary-container text-center"
+            className="w-full border-t border-white/10 pt-4 text-center font-mono text-[12px] text-primary"
           >
-            <span
-              className="material-symbols-outlined text-[18px] text-primary shrink-0"
-              style={{ fontVariationSettings: "'FILL' 1" }}
-              aria-hidden="true"
-            >
-              trending_up
-            </span>
-            <span className="font-label text-label-md">{rankingMessage}</span>
+            {rankingMessage}
           </div>
         </article>
 
         {shareFeedback && (
-          <p className="font-label text-label-sm text-secondary uppercase text-center">
+          <p className="font-mono text-[12px] text-secondary uppercase text-center">
             {shareFeedback}
           </p>
         )}
 
-        {/* Action Buttons */}
         <footer className="flex flex-col gap-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <button
               type="button"
               onClick={handleShareCard}
               disabled={generating}
-              className="w-full inline-flex items-center justify-center gap-2 min-h-14 px-5 py-3 rounded bg-secondary text-on-secondary font-headline text-label-lg uppercase tracking-wide transition-all duration-state-change ease-state-change hover:brightness-110 active:scale-[0.99] disabled:opacity-60"
+              className="w-full inline-flex items-center justify-center min-h-14 px-5 py-3 rounded-[3px] bg-secondary text-on-secondary font-headline text-label-lg uppercase tracking-wider hover:brightness-110 transition-colors disabled:opacity-60"
             >
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                share
-              </span>
-              <span>{generating ? 'GERANDO CARD...' : 'COMPARTILHAR CARD'}</span>
+              {generating ? 'GERANDO CARD...' : 'COMPARTILHAR CARD'}
             </button>
 
             <button
               type="button"
               onClick={onRematch}
-              className="cta-glow w-full inline-flex items-center justify-center gap-2 min-h-14 px-5 py-3 rounded bg-primary text-on-primary font-headline text-label-lg uppercase tracking-wide transition-all duration-state-change ease-state-change hover:brightness-110 active:scale-[0.99]"
+              className="w-full inline-flex items-center justify-center min-h-14 px-5 py-3 rounded-[3px] bg-primary text-on-primary font-headline text-label-lg uppercase tracking-wider hover:brightness-110 transition-colors"
             >
-              <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
-                replay
-              </span>
-              <span>REVANCHE</span>
+              REVANCHE
             </button>
           </div>
 
           <button
             type="button"
             onClick={onGoHome}
-            className="w-full inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded text-on-surface-variant font-label text-label-md uppercase hover:text-on-surface transition-colors duration-state-change"
+            className="w-full inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-[3px] text-on-surface-variant font-label text-label-md uppercase hover:text-on-surface transition-colors"
           >
-            <span>Voltar ao início</span>
+            Voltar ao início
           </button>
         </footer>
       </div>
@@ -237,27 +202,25 @@ export function MatchResultScreen({
       <div className="fixed -left-[9999px] top-0 pointer-events-none" aria-hidden="true">
         <div
           ref={shareCardRef}
-          style={{ width: '540px', height: '960px' }}
-          className="stadium-backdrop relative flex flex-col items-center justify-between px-10 py-14 text-center overflow-hidden"
+          style={{ width: '540px', height: '960px', backgroundColor: '#090D16' }}
+          className="relative flex flex-col items-center justify-between px-10 py-14 text-center overflow-hidden"
         >
           <svg
             viewBox="0 0 540 960"
             fill="none"
-            className="pointer-events-none absolute inset-0 w-full h-full opacity-[0.06]"
+            className="pointer-events-none absolute inset-0 w-full h-full opacity-[0.04]"
             preserveAspectRatio="xMidYMid slice"
           >
             <rect x="24" y="24" width="492" height="912" stroke="#F8FAFC" strokeWidth="2" />
             <line x1="24" y1="480" x2="516" y2="480" stroke="#F8FAFC" strokeWidth="2" />
             <circle cx="270" cy="480" r="88" stroke="#F8FAFC" strokeWidth="2" />
-            <circle cx="270" cy="480" r="4" fill="#F8FAFC" />
           </svg>
-          <div className="victory-glow absolute inset-x-0 top-0 h-[420px]" />
 
           <div className="relative z-10 flex flex-col items-center gap-4">
-            <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-secondary-container border-2 border-secondary">
+            <div className="px-5 py-2 border border-secondary bg-[#111827]">
               <span
-                className="font-headline text-[18px] text-secondary uppercase tracking-widest"
-                style={{ fontWeight: 800 }}
+                className="font-mono text-[15px] text-secondary uppercase tracking-widest"
+                style={{ fontWeight: 700 }}
               >
                 SUPER TORCEDOR OFICIAL
               </span>
@@ -266,11 +229,11 @@ export function MatchResultScreen({
               className="font-display text-[56px] leading-none text-on-surface uppercase tracking-tight"
               style={{ fontWeight: 800 }}
             >
-              {isWin ? 'VITÓRIA!' : isDraw ? 'EMPATE!' : 'FIM DE JOGO'}
+              {isWin ? 'VITÓRIA' : isDraw ? 'EMPATE' : 'FIM DE JOGO'}
             </h2>
           </div>
 
-          <div className="relative z-10 w-full broadcast-glass border-2 rounded-xl p-8 flex flex-col items-center gap-8">
+          <div className="relative z-10 w-full bg-[#111827] border border-white/15 border-t-4 border-t-primary p-8 flex flex-col items-center gap-8">
             <div className="w-full flex items-center justify-between gap-4">
               <div className="flex flex-col items-center gap-3 w-[160px]">
                 <ClubBadge club={result.you.club} size="xl" highlighted={isWin} />
@@ -279,15 +242,15 @@ export function MatchResultScreen({
                 </span>
               </div>
 
-              <div className="flex flex-col items-center gap-1">
-                <span className="font-label text-[13px] text-on-surface-variant uppercase tracking-wider">
+              <div className="flex flex-col items-center gap-1 tabular-nums">
+                <span className="font-mono text-[12px] text-on-surface-variant uppercase tracking-wider">
                   Placar
                 </span>
-                <span className="font-headline text-[42px] leading-none text-primary tabular-nums font-extrabold">
+                <span className="font-headline text-[42px] leading-none text-primary font-extrabold">
                   {formatPoints(result.you.score)}
                 </span>
-                <span className="font-label text-[16px] text-on-surface-variant uppercase">x</span>
-                <span className="font-headline text-[42px] leading-none text-on-surface tabular-nums font-extrabold">
+                <span className="font-mono text-[16px] text-on-surface-variant">×</span>
+                <span className="font-headline text-[42px] leading-none text-on-surface font-extrabold">
                   {formatPoints(result.opponent.score)}
                 </span>
               </div>
@@ -300,10 +263,8 @@ export function MatchResultScreen({
               </div>
             </div>
 
-            <div className="w-full px-5 py-3 rounded-full bg-primary-container border border-primary">
-              <span className="font-label text-[15px] font-bold text-on-primary-container">
-                {rankingMessage}
-              </span>
+            <div className="w-full pt-4 border-t border-white/10">
+              <span className="font-mono text-[14px] text-primary">{rankingMessage}</span>
             </div>
           </div>
 

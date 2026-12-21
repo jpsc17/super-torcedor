@@ -347,4 +347,5 @@ export type Screen =
   | 'group_lobby'
   | 'group_arena'
   | 'group_podium'
-  | 'admin';
+  | 'admin'
+  | 'legal';

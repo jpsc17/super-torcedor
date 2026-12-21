@@ -31,12 +31,12 @@ export function ClubsScreen({ clubs, selectedClub, onConfirm, onBack }: ClubsScr
 
       <div className="relative z-10 w-full max-w-4xl mx-auto flex flex-col gap-5 flex-1">
         {/* Header */}
-        <header className="flex items-center gap-3.5">
+        <header className="flex items-center gap-3.5 pb-4 border-b border-white/10">
           <button
             type="button"
             onClick={onBack}
             aria-label="Voltar para o início"
-            className="broadcast-glass inline-flex items-center justify-center w-10 h-10 rounded border text-on-surface transition-colors duration-state-change hover:bg-surface-container-high shrink-0"
+            className="inline-flex items-center justify-center w-10 h-10 rounded-[3px] bg-[#111827] border border-white/10 text-on-surface transition-colors hover:border-primary shrink-0"
           >
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
               arrow_back
@@ -46,33 +46,27 @@ export function ClubsScreen({ clubs, selectedClub, onConfirm, onBack }: ClubsScr
             <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface uppercase leading-none">
               ESCOLHA SEU CLUBE
             </h1>
-            <p className="font-body text-body-md text-on-surface-variant text-balance">
+            <p className="font-body text-body-md text-on-surface-variant">
               Seus pontos somam para a torcida no ranking diário.
             </p>
           </div>
         </header>
 
         {/* Search Input */}
-        <div className="relative max-w-md w-full">
-          <span
-            className="material-symbols-outlined text-[20px] text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-            aria-hidden="true"
-          >
-            search
-          </span>
+        <div className="max-w-md w-full">
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             aria-label="Buscar clube"
-            placeholder="Buscar seu clube..."
-            className="broadcast-glass w-full min-h-12 pl-11 pr-4 py-2 rounded bg-surface-container/75 border text-on-surface placeholder:text-on-surface-variant font-body text-body-md focus:border-primary focus:outline-none"
+            placeholder="Buscar clube ou país..."
+            className="w-full min-h-11 px-4 py-2 rounded-[3px] bg-[#111827] border border-white/10 text-on-surface placeholder:text-on-surface-variant font-body text-body-md focus:border-primary focus:outline-none"
           />
         </div>
 
-        {/* Club Grid: 2 cols mobile -> 3 cols tablet -> 4 cols desktop */}
+        {/* Club Grid */}
         <main
-          className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4 pb-24"
+          className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 pb-24"
           aria-label="Lista de clubes"
         >
           {filtered.map((club) => {
@@ -82,19 +76,15 @@ export function ClubsScreen({ clubs, selectedClub, onConfirm, onBack }: ClubsScr
                 key={club.id}
                 type="button"
                 onClick={() => setDraftClub(club)}
-                className={`relative rounded-md p-4 md:p-5 flex flex-col items-center gap-2.5 text-center transition-all duration-state-change ${
+                className={`relative rounded-[3px] p-4 flex flex-col items-center gap-2.5 text-center transition-colors ${
                   isSelected
-                    ? 'bg-surface-container-high/90 backdrop-blur-md border-2 border-primary shadow-[0_0_16px_rgba(34,197,94,0.22)]'
-                    : 'broadcast-glass border hover:bg-surface-container-high hover:border-primary'
+                    ? 'bg-[#161F30] border-2 border-primary'
+                    : 'bg-[#111827] border border-white/[0.08] hover:bg-[#161F30] hover:border-white/25'
                 }`}
               >
                 {isSelected && (
-                  <span
-                    className="absolute top-2.5 right-2.5 material-symbols-outlined text-[18px] text-primary"
-                    style={{ fontVariationSettings: "'FILL' 1" }}
-                    aria-hidden="true"
-                  >
-                    check_circle
+                  <span className="absolute top-2 right-2 font-mono text-[10px] text-primary uppercase tracking-wider">
+                    ATIVO
                   </span>
                 )}
                 <ClubBadge club={club} size="md" highlighted={isSelected} />
@@ -103,7 +93,7 @@ export function ClubsScreen({ clubs, selectedClub, onConfirm, onBack }: ClubsScr
                     {club.name}
                   </span>
                   <span
-                    className={`font-label text-label-sm uppercase ${
+                    className={`font-mono text-[11px] uppercase ${
                       isSelected ? 'text-primary' : 'text-on-surface-variant'
                     }`}
                   >
@@ -121,21 +111,16 @@ export function ClubsScreen({ clubs, selectedClub, onConfirm, onBack }: ClubsScr
         </main>
       </div>
 
-      {/* Bottom Confirm CTA (sticky on viewport) */}
-      <footer className="fixed inset-x-0 bottom-0 z-20 p-4 bg-gradient-to-t from-surface via-surface/95 to-transparent pointer-events-none">
-        <div className="max-w-md mx-auto pointer-events-auto">
+      {/* Bottom Confirm CTA */}
+      <footer className="fixed inset-x-0 bottom-0 z-20 p-4 bg-[#090D16]/95 border-t border-white/10">
+        <div className="max-w-md mx-auto">
           <button
             type="button"
             disabled={!draftClub}
             onClick={() => draftClub && onConfirm(draftClub)}
-            className="cta-glow w-full inline-flex items-center justify-center gap-2 min-h-14 px-6 py-3 rounded bg-primary text-on-primary font-headline text-label-lg uppercase tracking-wide transition-all duration-state-change ease-state-change hover:brightness-110 active:scale-[0.99] disabled:opacity-50"
+            className="w-full inline-flex items-center justify-center min-h-13 px-6 py-3 rounded-[3px] bg-primary text-on-primary font-headline text-label-lg uppercase tracking-wider transition-colors hover:brightness-110 active:scale-[0.99] disabled:opacity-50"
           >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-              check
-            </span>
-            <span>
-              {draftClub ? `CONFIRMAR ${draftClub.short_name}` : 'CONFIRMAR CLUBE'}
-            </span>
+            {draftClub ? `CONFIRMAR ${draftClub.name.toUpperCase()}` : 'CONFIRMAR CLUBE'}
           </button>
         </div>
       </footer>

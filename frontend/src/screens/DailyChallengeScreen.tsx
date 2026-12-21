@@ -53,7 +53,6 @@ export function DailyChallengeScreen({
     }
   }, []);
 
-  // Carrega desafio diário do servidor e verifica se já foi concluído
   useEffect(() => {
     let active = true;
     async function load() {
@@ -109,7 +108,6 @@ export function DailyChallengeScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Tolerância anti-cola mobile (> 1500ms oculto)
   useEffect(() => {
     const handleVisibilityChange = () => {
       if (phase !== 'answering' && phase !== 'reading') return;
@@ -202,7 +200,6 @@ export function DailyChallengeScreen({
     [challenge, currentQuestion, currentIdx, clearHiddenTimer, finishChallenge],
   );
 
-  // Ciclo read_phase (2s) -> answer_phase (8s)
   useEffect(() => {
     if (!currentQuestion || phase === 'summary' || phase === 'submitting' || loading) return;
 
@@ -268,9 +265,10 @@ export function DailyChallengeScreen({
   const handleCopyWhatsApp = async () => {
     if (!summary) return;
     const editionStr = String(summary.edition).padStart(2, '0');
+    // Mantém quadradinhos apenas no texto copiado para WhatsApp
     const squares = summary.results.map((hit) => (hit ? '🟩' : '🟥')).join('');
     const text = [
-      `SUPER TORCEDOR #${editionStr} ⚽ (${summary.club_name})`,
+      `SUPER TORCEDOR #${editionStr} (${summary.club_name})`,
       `${squares} — ${formatPoints(summary.total_score)} pts`,
       `Tenta bater minha marca: supertorcedor.com.br`,
     ].join('\n');
@@ -288,10 +286,7 @@ export function DailyChallengeScreen({
     return (
       <div className="stadium-backdrop min-h-screen w-full relative overflow-hidden flex flex-col items-center justify-center px-4">
         <PitchLines />
-        <div className="relative z-10 broadcast-glass border rounded-lg p-6 flex flex-col items-center gap-3 text-center">
-          <span className="material-symbols-outlined text-[36px] text-secondary animate-bounce">
-            calendar_today
-          </span>
+        <div className="relative z-10 bg-[#111827] border border-white/[0.08] rounded-[3px] px-6 py-5 text-center">
           <span className="font-headline text-headline-md text-on-surface uppercase">
             Carregando Desafio Diário...
           </span>
@@ -302,86 +297,87 @@ export function DailyChallengeScreen({
 
   if (phase === 'summary' && summary) {
     const editionStr = String(summary.edition).padStart(2, '0');
-    const squares = summary.results.map((hit) => (hit ? '🟩' : '🟥')).join('');
 
     return (
       <div className="stadium-backdrop min-h-screen w-full relative overflow-x-hidden flex flex-col justify-center px-4 py-6 md:px-6 md:py-10">
         <PitchLines />
-        <div className="victory-glow pointer-events-none fixed inset-x-0 top-0 h-96" />
 
         <div className="relative z-10 w-full max-w-xl mx-auto flex flex-col gap-6">
-          <header className="flex flex-col items-center text-center gap-2.5">
-            <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-secondary-container border-2 border-secondary flex items-center justify-center">
-              <span
-                className="material-symbols-outlined text-[36px] text-secondary"
-                style={{ fontVariationSettings: "'FILL' 1" }}
-                aria-hidden="true"
-              >
-                calendar_month
-              </span>
-            </div>
-            <span className="font-label text-label-sm text-secondary uppercase tracking-wider">
-              Desafio Diário #{editionStr} • Concluído
+          <header className="flex flex-col gap-1.5 border-l-2 border-secondary pl-4">
+            <span className="font-mono text-[11px] text-secondary uppercase tracking-widest">
+              DESAFIO DIÁRIO #{editionStr} • CONCLUÍDO
             </span>
-            <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface uppercase tracking-tight">
+            <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface uppercase tracking-tight leading-none tabular-nums">
               {summary.correct_count >= 3 ? (
                 <>
-                  CRAQUE DO DIA! <span className="text-primary">{summary.correct_count}/5</span>
+                  CRAQUE DO DIA — <span className="text-primary">{summary.correct_count}/5</span>
                 </>
               ) : (
                 <>
-                  DESAFIO <span className="text-secondary">{summary.correct_count}/5</span>
+                  RESULTADO — <span className="text-secondary">{summary.correct_count}/5</span>
                 </>
               )}
             </h1>
           </header>
 
-          <article className="broadcast-glass w-full border rounded-lg p-5 md:p-7 flex flex-col items-center gap-5 text-center">
-            <div className="flex items-center gap-3">
-              <ClubBadge club={selectedClub} size="md" highlighted />
-              <div className="text-left">
-                <span className="font-label text-label-sm text-on-surface-variant uppercase block">
-                  Defendendo
+          <article className="bg-[#111827] border border-white/[0.08] rounded-[3px] p-5 md:p-6 flex flex-col gap-5">
+            <div className="flex items-center justify-between gap-3 pb-4 border-b border-white/10">
+              <div className="flex items-center gap-3">
+                <ClubBadge club={selectedClub} size="md" highlighted />
+                <div>
+                  <span className="font-mono text-[11px] text-on-surface-variant uppercase block">
+                    Defendendo
+                  </span>
+                  <span className="font-title text-title-lg text-on-surface">{summary.club_name}</span>
+                </div>
+              </div>
+              <div className="text-right">
+                <span className="font-mono text-[11px] text-on-surface-variant uppercase block">
+                  Pontuação
                 </span>
-                <span className="font-title text-title-lg text-on-surface">{summary.club_name}</span>
+                <span className="font-headline text-[34px] leading-none text-primary tabular-nums">
+                  {formatPoints(summary.total_score)} pts
+                </span>
               </div>
             </div>
 
-            <div className="text-[36px] md:text-[42px] tracking-[0.2em] select-all" aria-label="Gabarito visual">
-              {squares}
-            </div>
-
-            <div className="font-headline text-[36px] leading-none text-primary tabular-nums">
-              {formatPoints(summary.total_score)} pts
+            {/* Blocos geométricos limpos (sem emojis na UI) */}
+            <div className="flex flex-col gap-2">
+              <span className="font-mono text-[11px] text-on-surface-variant uppercase tracking-wider">
+                Gabarito das 5 perguntas
+              </span>
+              <div className="grid grid-cols-5 gap-2">
+                {summary.results.map((hit, idx) => (
+                  <div
+                    key={idx}
+                    className={`h-11 rounded-[3px] flex items-center justify-center font-mono text-[13px] font-semibold tabular-nums border ${
+                      hit
+                        ? 'bg-primary text-on-primary border-primary'
+                        : 'bg-error text-on-error border-error'
+                    }`}
+                  >
+                    {idx + 1}
+                  </div>
+                ))}
+              </div>
             </div>
 
             <div
               role="status"
-              className={`w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full border text-center ${
+              className={`border-l-2 px-3.5 py-2.5 text-sm ${
                 summary.ranking_points_awarded > 0
-                  ? 'bg-primary-container border-primary text-on-primary-container'
-                  : 'bg-surface-container-high border-outline text-on-surface-variant'
+                  ? 'bg-primary-container/70 border-primary text-on-primary-container'
+                  : 'bg-[#161F30] border-white/25 text-on-surface-variant'
               }`}
             >
-              <span
-                className={`material-symbols-outlined text-[18px] shrink-0 ${
-                  summary.ranking_points_awarded > 0 ? 'text-primary' : 'text-on-surface-variant'
-                }`}
-                style={{ fontVariationSettings: "'FILL' 1" }}
-                aria-hidden="true"
-              >
-                trending_up
-              </span>
-              <span className="font-label text-label-md">
-                {summary.ranking_points_awarded > 0
-                  ? `+${summary.ranking_points_awarded} pts somados para o seu clube no ranking de hoje!`
-                  : 'Faça 3+ acertos amanhã para somar +2 pts no ranking!'}
-              </span>
+              {summary.ranking_points_awarded > 0
+                ? `+${summary.ranking_points_awarded} pts somados para o seu clube no ranking de hoje.`
+                : 'Acerte 3 ou mais perguntas amanhã para somar +2 pts no ranking.'}
             </div>
           </article>
 
           {error && (
-            <div className="rounded-lg border border-error bg-error-container px-4 py-2.5 text-center">
+            <div className="rounded-[3px] border border-error bg-error-container px-4 py-2.5">
               <span className="font-body text-body-md text-on-error-container">{error}</span>
             </div>
           )}
@@ -390,22 +386,22 @@ export function DailyChallengeScreen({
             <button
               type="button"
               onClick={handleCopyWhatsApp}
-              className="w-full inline-flex items-center justify-center gap-2 min-h-14 px-6 py-3 rounded bg-secondary text-on-secondary font-headline text-label-lg uppercase tracking-wide transition-all duration-state-change hover:brightness-110 active:scale-[0.99]"
+              className="w-full inline-flex items-center justify-center gap-2 min-h-14 px-6 py-3 rounded-[3px] bg-secondary text-on-secondary font-headline text-label-lg uppercase tracking-wider hover:brightness-110 transition-colors"
             >
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+              <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
                 {copied ? 'check' : 'content_copy'}
               </span>
               <span>
-                {copied ? 'RESULTADO COPIADO!' : 'COPIAR RESULTADO PRO WHATSAPP'}
+                {copied ? 'RESULTADO COPIADO' : 'COPIAR RESULTADO PRO WHATSAPP'}
               </span>
             </button>
 
             <button
               type="button"
               onClick={onBackHome}
-              className="cta-glow w-full inline-flex items-center justify-center gap-2 min-h-12 px-5 py-2.5 rounded bg-primary text-on-primary font-headline text-label-lg uppercase tracking-wide transition-all hover:brightness-110"
+              className="w-full inline-flex items-center justify-center min-h-12 px-5 py-2.5 rounded-[3px] bg-primary text-on-primary font-headline text-label-lg uppercase tracking-wider hover:brightness-110"
             >
-              <span>VOLTAR PARA O INÍCIO</span>
+              VOLTAR PARA O INÍCIO
             </button>
           </footer>
         </div>
@@ -419,34 +415,28 @@ export function DailyChallengeScreen({
   const secondsLeft = Math.ceil(remainingMs / 1000);
   const formattedSeconds = `${String(secondsLeft).padStart(2, '0')}s`;
   const timerColorClass =
-    phase === 'reading'
-      ? 'bg-secondary'
-      : secondsLeft <= 3
-        ? 'bg-error'
-        : 'bg-primary timer-glow';
+    phase === 'reading' ? 'bg-secondary' : secondsLeft <= 3 ? 'bg-error' : 'bg-primary';
 
   const difficultyLabel =
     currentQuestion?.difficulty === 'easy'
-      ? 'Fácil'
+      ? 'FÁCIL'
       : currentQuestion?.difficulty === 'medium'
-        ? 'Média'
-        : 'Difícil';
+        ? 'MÉDIA'
+        : 'DIFÍCIL';
 
   return (
     <div className="stadium-backdrop min-h-screen w-full relative overflow-hidden flex flex-col justify-center px-4 py-5 md:px-6 md:py-8">
       <PitchLines />
-      <div className="scoreboard-glow pointer-events-none fixed inset-x-0 top-0 h-72" />
 
       <div className="relative z-10 w-full max-w-2xl mx-auto flex flex-col gap-4 md:gap-5">
-        {/* Top Bar */}
         <header className="flex flex-col gap-3">
-          <div className="broadcast-glass border rounded-lg p-3 md:p-4 flex items-center justify-between gap-3">
+          <div className="bg-[#111827] border border-white/[0.08] rounded-[3px] p-3 md:p-4 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <button
                 type="button"
                 onClick={onBackHome}
                 aria-label="Voltar para o início"
-                className="inline-flex items-center justify-center w-9 h-9 rounded-sm bg-surface-container-high border border-outline text-on-surface hover:border-primary shrink-0"
+                className="inline-flex items-center justify-center w-9 h-9 rounded-[3px] bg-[#161F30] border border-white/10 text-on-surface hover:border-primary shrink-0"
               >
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                   arrow_back
@@ -454,7 +444,7 @@ export function DailyChallengeScreen({
               </button>
               <ClubBadge club={selectedClub} size="sm" highlighted />
               <div className="flex flex-col min-w-0">
-                <span className="font-label text-label-sm text-secondary uppercase truncate">
+                <span className="font-mono text-[11px] text-secondary uppercase truncate tabular-nums">
                   Desafio #{String(challenge?.edition || 1).padStart(2, '0')}
                 </span>
                 <span className="font-title text-title-md text-on-surface truncate leading-tight">
@@ -463,15 +453,15 @@ export function DailyChallengeScreen({
               </div>
             </div>
 
-            <span className="inline-flex items-center px-3 md:px-4 py-1 rounded-full bg-surface-container-high border border-outline text-on-surface font-mono text-label-md tabular-nums shrink-0">
+            <span className="inline-flex items-center px-3 py-1 rounded-[3px] bg-[#161F30] border border-white/10 text-on-surface font-mono text-label-md tabular-nums shrink-0">
               {currentQuestion ? `${currentQuestion.index}/5` : '0/5'}
             </span>
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="flex-1 h-2.5 rounded-full bg-surface-container-high border border-outline overflow-hidden">
+            <div className="flex-1 h-2 rounded-none bg-[#161F30] border border-white/[0.08] overflow-hidden">
               <div
-                className={`h-full rounded-full transition-[width] duration-75 linear ${timerColorClass}`}
+                className={`h-full transition-[width] duration-75 linear ${timerColorClass}`}
                 style={{ width: `${progressPct}%` }}
               />
             </div>
@@ -489,21 +479,18 @@ export function DailyChallengeScreen({
           </div>
         </header>
 
-        {/* Question Card */}
-        <main className="flex flex-col items-center gap-2.5 md:gap-3">
-          {currentQuestion && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-container border border-secondary text-on-secondary-container font-label text-label-sm uppercase">
-              <span>{difficultyLabel}</span>
-            </span>
-          )}
-
-          <article className="broadcast-glass w-full border rounded-lg px-5 py-5 md:px-8 md:py-7 flex flex-col gap-2.5 text-center">
+        <main>
+          <article className="bg-[#111827] border border-white/[0.08] border-l-2 border-l-secondary rounded-[3px] px-5 py-5 md:px-7 md:py-6 flex flex-col gap-2.5">
             {currentQuestion ? (
               <>
-                <span className="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">
-                  {currentQuestion.category}
-                  {phase === 'reading' ? ' • Prepare-se' : ''}
-                </span>
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
+                  <span className="font-mono text-[11px] text-on-surface-variant uppercase tracking-wider">
+                    {currentQuestion.category}
+                  </span>
+                  <span className="font-mono text-[11px] text-secondary uppercase tracking-wider">
+                    {difficultyLabel}
+                  </span>
+                </div>
                 <h1 className="font-title text-title-lg md:text-[22px] md:leading-[30px] text-on-surface text-balance">
                   {currentQuestion.prompt}
                 </h1>
@@ -516,19 +503,15 @@ export function DailyChallengeScreen({
           </article>
         </main>
 
-        {/* Options Grid */}
         <section aria-label="Alternativas" className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-2 min-h-6">
+          <div className="flex items-center justify-between min-h-5">
             {phase === 'reading' ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-container border border-secondary text-on-secondary-container font-label text-label-sm">
-                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                  visibility
-                </span>
-                <span>Leia a pergunta (botões liberam em 2s)</span>
+              <span className="font-mono text-[11px] text-secondary uppercase tracking-wider">
+                Leia a pergunta — respostas liberam em 2s
               </span>
             ) : (
-              <span className="hidden md:inline-flex items-center gap-1.5 font-mono text-[11px] text-on-surface-variant uppercase">
-                Atalhos: A–D ou 1–4
+              <span className="hidden md:inline font-mono text-[11px] text-on-surface-variant uppercase tracking-wider">
+                Teclado: A–D ou 1–4
               </span>
             )}
           </div>
@@ -542,27 +525,29 @@ export function DailyChallengeScreen({
                   type="button"
                   disabled={isLocked}
                   onClick={() => recordAnswerAndAdvance(idx)}
-                  className={`w-full min-h-14 md:min-h-16 px-4 py-3 rounded-md flex items-center justify-between gap-3 text-left transition-colors duration-state-change ${
+                  className={`w-full min-h-14 md:min-h-16 rounded-[3px] flex items-stretch text-left overflow-hidden transition-colors ${
                     isSelected
-                      ? 'bg-surface-container-high border-2 border-secondary text-on-surface'
-                      : 'broadcast-glass border text-on-surface hover:bg-surface-container-high hover:border-primary/70'
-                  } ${isLocked && !isSelected ? 'opacity-70 cursor-not-allowed' : ''}`}
+                      ? 'bg-[#161F30] border-2 border-secondary text-on-surface'
+                      : 'bg-[#111827] border border-white/[0.08] text-on-surface hover:bg-[#161F30] hover:border-white/25'
+                  } ${isLocked && !isSelected ? 'opacity-65 cursor-not-allowed' : ''}`}
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span
-                      className={`font-headline text-headline-md w-7 h-7 rounded-sm border border-current/25 flex items-center justify-center shrink-0 leading-none ${
-                        isSelected ? 'text-secondary' : 'text-on-surface-variant'
-                      }`}
-                    >
-                      {LETTERS[idx]}
-                    </span>
+                  <span
+                    className={`w-11 shrink-0 flex items-center justify-center font-headline text-headline-md leading-none ${
+                      isSelected
+                        ? 'bg-secondary text-on-secondary border-r border-secondary'
+                        : 'bg-[#161F30] text-on-surface-variant border-r border-white/10'
+                    }`}
+                  >
+                    {LETTERS[idx]}
+                  </span>
+                  <div className="flex-1 px-3.5 py-3 flex items-center justify-between gap-2 min-w-0">
                     <span className="font-body text-body-lg leading-snug">{optionText}</span>
+                    {isSelected && (
+                      <span className="font-mono text-[10px] text-secondary uppercase tracking-wider shrink-0">
+                        MARCADA
+                      </span>
+                    )}
                   </div>
-                  {isSelected && (
-                    <span className="font-label text-label-sm text-secondary uppercase shrink-0">
-                      Marcada
-                    </span>
-                  )}
                 </button>
               );
             })}
