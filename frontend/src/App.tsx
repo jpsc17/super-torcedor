@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   WS_URL,
+  createGroupRoom,
   createRoom,
   fetchClubs,
   fetchTodayRanking,
@@ -12,12 +13,20 @@ import {
 import { ArenaDuelScreen } from './screens/ArenaDuelScreen';
 import { ClubsScreen } from './screens/ClubsScreen';
 import { DailyChallengeScreen } from './screens/DailyChallengeScreen';
+import { GroupArenaScreen } from './screens/GroupArenaScreen';
+import { GroupLobbyScreen } from './screens/GroupLobbyScreen';
+import { GroupPodiumScreen } from './screens/GroupPodiumScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { LandingScreen } from './screens/LandingScreen';
 import { MatchResultScreen } from './screens/MatchResultScreen';
 import { MatchmakingScreen } from './screens/MatchmakingScreen';
 import type {
   Club,
+  GroupAnswerProgressEvent,
+  GroupLobbyUpdateEvent,
+  GroupMatchEndEvent,
+  GroupRoundResultEvent,
+  GroupServerEvent,
   MatchEndEvent,
   MatchFoundEvent,
   RankingEntry,
@@ -31,13 +40,21 @@ import type {
 
 const TAB_HIDDEN_GRACE_MS = 1500;
 
-function extractRoomCodeFromUrl(): string | null {
+function extractPrivateRoomCodeFromUrl(): string | null {
   const match = window.location.pathname.match(/^\/sala\/([A-Za-z0-9]{4})\/?$/i);
   return match ? match[1].toUpperCase() : null;
 }
 
+function extractGroupRoomCodeFromUrl(): string | null {
+  const match = window.location.pathname.match(/^\/grupo\/([A-Za-z0-9]{4})\/?$/i);
+  return match ? match[1].toUpperCase() : null;
+}
+
 export function App() {
-  const [screen, setScreen] = useState<Screen>('landing');
+  const [clientId] = useState<string>(() => getOrCreateClientId());
+  const [screen, setScreen] = useState<Screen>(() =>
+    extractGroupRoomCodeFromUrl() ? 'group_lobby' : 'landing',
+  );
   const [clubs, setClubs] = useState<Club[]>([]);
   const [selectedClub, setSelectedClub] = useState<Club | null>(null);
   const [ranking, setRanking] = useState<RankingEntry[]>([]);
@@ -48,12 +65,12 @@ export function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Matchmaking / sala privada
+  // Matchmaking / sala privada 1x1
   const [queueMode, setQueueMode] = useState<'random' | 'private'>('random');
   const [roomCode, setRoomCode] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState('Procurando torcedor rival...');
 
-  // Estado da partida
+  // Estado da partida 1x1
   const [match, setMatch] = useState<MatchFoundEvent | null>(null);
   const [currentRound, setCurrentRound] = useState<RoundStartEvent | null>(null);
   const [roundResult, setRoundResult] = useState<RoundResultEvent | null>(null);
@@ -65,10 +82,27 @@ export function App() {
   const [opponentCorrectCount, setOpponentCorrectCount] = useState(0);
   const [matchEnd, setMatchEnd] = useState<MatchEndEvent | null>(null);
 
+  // Estado da Sala da Galera (2 a 30 jogadores)
+  const [initialGroupCode, setInitialGroupCode] = useState<string | null>(() =>
+    extractGroupRoomCodeFromUrl(),
+  );
+  const [groupConnected, setGroupConnected] = useState(false);
+  const [groupLobby, setGroupLobby] = useState<GroupLobbyUpdateEvent | null>(null);
+  const [groupTotalRounds, setGroupTotalRounds] = useState(7);
+  const [groupTotalPlayers, setGroupTotalPlayers] = useState(0);
+  const [groupRound, setGroupRound] = useState<RoundStartEvent | null>(null);
+  const [groupProgress, setGroupProgress] = useState<GroupAnswerProgressEvent | null>(null);
+  const [groupRoundResult, setGroupRoundResult] = useState<GroupRoundResultEvent | null>(null);
+  const [groupSelectedIndex, setGroupSelectedIndex] = useState<number | null>(null);
+  const [groupMyScore, setGroupMyScore] = useState(0);
+  const [groupMyRank, setGroupMyRank] = useState<number | null>(null);
+  const [groupMatchEnd, setGroupMatchEnd] = useState<GroupMatchEndEvent | null>(null);
+
   const wsRef = useRef<WebSocket | null>(null);
+  const groupWsRef = useRef<WebSocket | null>(null);
   const tabHiddenRef = useRef(false);
   const hiddenTimerRef = useRef<number | null>(null);
-  const pendingRoomRef = useRef<string | null>(extractRoomCodeFromUrl());
+  const pendingPrivateRoomRef = useRef<string | null>(extractPrivateRoomCodeFromUrl());
 
   const clearHiddenTimer = useCallback(() => {
     if (hiddenTimerRef.current !== null) {
@@ -85,6 +119,15 @@ export function App() {
     }
   }, []);
 
+  const closeGroupSocket = useCallback(() => {
+    if (groupWsRef.current) {
+      groupWsRef.current.onclose = null;
+      groupWsRef.current.close();
+      groupWsRef.current = null;
+    }
+    setGroupConnected(false);
+  }, []);
+
   const loadRanking = useCallback(
     async (sortOverride?: RankingSort) => {
       const targetSort = sortOverride || rankingSort;
@@ -92,7 +135,7 @@ export function App() {
         const data = await fetchTodayRanking(targetSort);
         setRanking(data);
       } catch {
-        // Silencioso se backend estiver momentaneamente indisponível
+        // Silencioso
       }
     },
     [rankingSort],
@@ -130,14 +173,18 @@ export function App() {
     return () => {
       active = false;
       closeSocket();
+      closeGroupSocket();
       clearHiddenTimer();
     };
-  }, [closeSocket, clearHiddenTimer]);
+  }, [closeSocket, closeGroupSocket, clearHiddenTimer]);
 
-  // Tolerância anti-cola mobile: só marca tab_hidden após > 1500ms oculto durante a rodada
+  // Tolerância anti-cola mobile (> 1500ms oculto durante rodada 1x1 ou Sala da Galera)
   useEffect(() => {
+    const activeDuelRound = screen === 'arena' && currentRound && !roundResult;
+    const activeGroupRound = screen === 'group_arena' && groupRound && !groupRoundResult;
+
     const handleVisibilityChange = () => {
-      if (screen !== 'arena' || !currentRound || roundResult) {
+      if (!activeDuelRound && !activeGroupRound) {
         clearHiddenTimer();
         return;
       }
@@ -160,7 +207,7 @@ export function App() {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       clearHiddenTimer();
     };
-  }, [screen, currentRound, roundResult, clearHiddenTimer]);
+  }, [screen, currentRound, roundResult, groupRound, groupRoundResult, clearHiddenTimer]);
 
   const resetMatchState = () => {
     setMatch(null);
@@ -177,8 +224,21 @@ export function App() {
     clearHiddenTimer();
   };
 
+  const resetGroupMatchState = () => {
+    setGroupRound(null);
+    setGroupProgress(null);
+    setGroupRoundResult(null);
+    setGroupSelectedIndex(null);
+    setGroupMyScore(0);
+    setGroupMyRank(null);
+    setGroupMatchEnd(null);
+    tabHiddenRef.current = false;
+    clearHiddenTimer();
+  };
+
   const connectMatchWebSocket = useCallback(
     (path: string, club: Club, mode: 'random' | 'private', code: string | null) => {
+      closeGroupSocket();
       closeSocket();
       resetMatchState();
       setError(null);
@@ -199,7 +259,7 @@ export function App() {
           JSON.stringify({
             type: 'join_queue',
             club_id: club.id,
-            client_id: getOrCreateClientId(),
+            client_id: clientId,
             player_name: `Torcedor ${club.short_name}`,
           }),
         );
@@ -243,12 +303,8 @@ export function App() {
             setRoundResult(data);
             setPlayerScore(data.you.total_score);
             setOpponentScore(data.opponent.total_score);
-            if (data.you.is_correct) {
-              setPlayerCorrectCount((c) => c + 1);
-            }
-            if (data.opponent.is_correct) {
-              setOpponentCorrectCount((c) => c + 1);
-            }
+            if (data.you.is_correct) setPlayerCorrectCount((c) => c + 1);
+            if (data.opponent.is_correct) setOpponentCorrectCount((c) => c + 1);
             break;
 
           case 'match_end':
@@ -277,14 +333,114 @@ export function App() {
       };
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [closeSocket, clearHiddenTimer, loadRanking],
+    [clientId, closeSocket, closeGroupSocket, clearHiddenTimer, loadRanking],
+  );
+
+  // Conexão WebSocket da Sala da Galera (/ws/group/{code})
+  const connectGroupWebSocket = useCallback(
+    (code: string, nickname: string, club: Club) => {
+      closeSocket();
+      closeGroupSocket();
+      resetGroupMatchState();
+      setError(null);
+
+      const normalized = code.toUpperCase().trim();
+      window.history.replaceState({}, '', `/grupo/${normalized}`);
+
+      const socket = new WebSocket(`${WS_URL}/ws/group/${normalized}`);
+      groupWsRef.current = socket;
+
+      socket.onopen = () => {
+        setGroupConnected(true);
+        socket.send(
+          JSON.stringify({
+            type: 'join_group',
+            client_id: clientId,
+            nickname,
+            club_id: club.id,
+          }),
+        );
+      };
+
+      socket.onmessage = (evt) => {
+        let data: GroupServerEvent;
+        try {
+          data = JSON.parse(evt.data) as GroupServerEvent;
+        } catch {
+          return;
+        }
+
+        switch (data.type) {
+          case 'lobby_update':
+            setGroupLobby(data);
+            setGroupTotalRounds(data.rounds);
+            setGroupTotalPlayers(data.players.length);
+            if (data.status === 'lobby') {
+              setScreen('group_lobby');
+            }
+            break;
+
+          case 'group_match_start':
+            resetGroupMatchState();
+            setGroupTotalRounds(data.total_rounds);
+            setGroupTotalPlayers(data.players_count);
+            setScreen('group_arena');
+            break;
+
+          case 'round_start':
+            clearHiddenTimer();
+            tabHiddenRef.current = false;
+            setGroupRound(data);
+            setGroupRoundResult(null);
+            setGroupSelectedIndex(null);
+            setScreen('group_arena');
+            break;
+
+          case 'group_answer_progress':
+            setGroupProgress(data);
+            setGroupTotalPlayers(data.total_players);
+            break;
+
+          case 'group_round_result':
+            clearHiddenTimer();
+            setGroupRoundResult(data);
+            setGroupMyScore(data.you.total_score);
+            setGroupMyRank(data.you.rank);
+            setGroupTotalPlayers(data.you.total_players);
+            break;
+
+          case 'group_match_end':
+            clearHiddenTimer();
+            setGroupMatchEnd(data);
+            setScreen('group_podium');
+            void loadRanking();
+            break;
+
+          case 'error':
+            setError(data.message);
+            break;
+        }
+      };
+
+      socket.onerror = () => {
+        setError('Não foi possível conectar na Sala da Galera.');
+        setGroupConnected(false);
+      };
+
+      socket.onclose = () => {
+        groupWsRef.current = null;
+        setGroupConnected(false);
+      };
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [clientId, closeSocket, closeGroupSocket, clearHiddenTimer, loadRanking],
   );
 
   // Entra automaticamente se abriu via link /sala/ABCD
   useEffect(() => {
-    if (selectedClub && pendingRoomRef.current) {
-      const code = pendingRoomRef.current;
-      pendingRoomRef.current = null;
+    if (selectedClub && pendingPrivateRoomRef.current) {
+      const code = pendingPrivateRoomRef.current;
+      pendingPrivateRoomRef.current = null;
       window.history.replaceState({}, '', '/');
       connectMatchWebSocket(`/ws/room/${code}`, selectedClub, 'private', code);
     }
@@ -317,6 +473,74 @@ export function App() {
     }
   };
 
+  const handleOpenGroupEntry = () => {
+    setError(null);
+    setInitialGroupCode(null);
+    setGroupLobby(null);
+    closeGroupSocket();
+    setScreen('group_lobby');
+  };
+
+  const handleCreateAndJoinGroup = async (nickname: string, club: Club, rounds: 7 | 10) => {
+    setError(null);
+    handleSelectClub(club);
+    try {
+      const created = await createGroupRoom(clientId, rounds);
+      connectGroupWebSocket(created.code, nickname, club);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao criar Sala da Galera.');
+    }
+  };
+
+  const handleJoinExistingGroup = (code: string, nickname: string, club: Club) => {
+    setError(null);
+    handleSelectClub(club);
+    connectGroupWebSocket(code, nickname, club);
+  };
+
+  const handleChangeClubInLobby = (club: Club) => {
+    handleSelectClub(club);
+    if (groupWsRef.current && groupWsRef.current.readyState === WebSocket.OPEN) {
+      groupWsRef.current.send(JSON.stringify({ type: 'update_club', club_id: club.id }));
+    }
+  };
+
+  const handleStartGroupMatch = () => {
+    if (groupWsRef.current && groupWsRef.current.readyState === WebSocket.OPEN) {
+      groupWsRef.current.send(JSON.stringify({ type: 'start_group_match' }));
+    }
+  };
+
+  const handleRestartGroupMatch = () => {
+    if (groupWsRef.current && groupWsRef.current.readyState === WebSocket.OPEN) {
+      groupWsRef.current.send(JSON.stringify({ type: 'restart_group_match' }));
+    }
+  };
+
+  const handleSubmitGroupAnswer = (index: number) => {
+    if (!groupWsRef.current || !groupRound || groupSelectedIndex !== null || groupRoundResult) return;
+    clearHiddenTimer();
+    setGroupSelectedIndex(index);
+    groupWsRef.current.send(
+      JSON.stringify({
+        type: 'submit_answer',
+        round: groupRound.round,
+        selected_index: index,
+        tab_hidden: tabHiddenRef.current,
+      }),
+    );
+  };
+
+  const handleLeaveGroup = () => {
+    closeGroupSocket();
+    setGroupLobby(null);
+    setInitialGroupCode(null);
+    resetGroupMatchState();
+    window.history.replaceState({}, '', '/');
+    void loadRanking();
+    setScreen('home');
+  };
+
   const handleSubmitAnswer = (index: number) => {
     if (!wsRef.current || !currentRound || selectedIndex !== null || roundResult) return;
     clearHiddenTimer();
@@ -347,6 +571,56 @@ export function App() {
           setScreen('home');
         }}
         onBack={() => setScreen('home')}
+      />
+    );
+  }
+
+  if (screen === 'group_lobby') {
+    return (
+      <GroupLobbyScreen
+        clubs={clubs}
+        selectedClub={selectedClub}
+        clientId={clientId}
+        initialRoomCode={initialGroupCode}
+        lobby={groupLobby}
+        connected={groupConnected}
+        error={error}
+        onSelectClub={handleSelectClub}
+        onCreateAndJoin={(nick, club, r) => void handleCreateAndJoinGroup(nick, club, r)}
+        onJoinExisting={handleJoinExistingGroup}
+        onChangeClubInLobby={handleChangeClubInLobby}
+        onStartMatch={handleStartGroupMatch}
+        onLeave={handleLeaveGroup}
+      />
+    );
+  }
+
+  if (screen === 'group_arena' && selectedClub) {
+    return (
+      <GroupArenaScreen
+        roomCode={groupLobby?.room_code || initialGroupCode || '----'}
+        myClub={selectedClub}
+        myClientId={clientId}
+        totalRounds={groupTotalRounds}
+        currentRound={groupRound}
+        progress={groupProgress}
+        roundResult={groupRoundResult}
+        selectedIndex={groupSelectedIndex}
+        myScore={groupMyScore}
+        myRank={groupMyRank}
+        totalPlayers={groupTotalPlayers}
+        onSubmitAnswer={handleSubmitGroupAnswer}
+      />
+    );
+  }
+
+  if (screen === 'group_podium' && groupMatchEnd) {
+    return (
+      <GroupPodiumScreen
+        result={groupMatchEnd}
+        myClientId={clientId}
+        onRestartMatch={handleRestartGroupMatch}
+        onLeave={handleLeaveGroup}
       />
     );
   }
@@ -422,6 +696,7 @@ export function App() {
         onOpenClubs={() => setScreen('clubs')}
         onOpenLanding={() => setScreen('landing')}
         onOpenDaily={() => setScreen('daily')}
+        onOpenGroupRoom={handleOpenGroupEntry}
         onPlayRandom={handlePlayRandom}
         onCreateRoom={handleCreateRoom}
         onRefreshRanking={() => void loadRanking()}
@@ -439,6 +714,7 @@ export function App() {
       onGoHome={() => setScreen('home')}
       onOpenClubs={() => setScreen('clubs')}
       onPlayRandom={handlePlayRandom}
+      onOpenGroupRoom={handleOpenGroupEntry}
       onCreateRoom={handleCreateRoom}
     />
   );

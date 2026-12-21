@@ -598,3 +598,23 @@ async def save_match_result(
                     )
 
             return match_id, p1_pts, p2_pts
+
+
+async def award_group_winner_points(club_id: int, points: int = 3) -> None:
+    """Soma pontos ao clube do campeão de uma Sala da Galera (>= 4 jogadores únicos)."""
+    pool = get_pool()
+    await pool.execute(
+        """
+        INSERT INTO club_daily_stats (
+            stat_date, club_id, points, wins, draws, losses, matches_played, updated_at
+        )
+        VALUES (CURRENT_DATE, $1, $2, 1, 0, 0, 1, NOW())
+        ON CONFLICT (stat_date, club_id) DO UPDATE SET
+            points = club_daily_stats.points + EXCLUDED.points,
+            wins = club_daily_stats.wins + 1,
+            matches_played = club_daily_stats.matches_played + 1,
+            updated_at = NOW();
+        """,
+        club_id,
+        points,
+    )

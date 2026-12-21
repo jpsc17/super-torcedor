@@ -12,6 +12,7 @@ interface LandingScreenProps {
   onGoHome: () => void;
   onOpenClubs: () => void;
   onPlayRandom: () => void;
+  onOpenGroupRoom: () => void;
   onCreateRoom: () => void;
 }
 
@@ -24,6 +25,7 @@ export function LandingScreen({
   onGoHome,
   onOpenClubs,
   onPlayRandom,
+  onOpenGroupRoom,
   onCreateRoom,
 }: LandingScreenProps) {
   const quickClubs = clubs.slice(0, 4);
@@ -130,28 +132,46 @@ export function LandingScreen({
             </div>
 
             {/* Primary & Secondary Hero CTAs */}
-            <div className="flex flex-col sm:flex-row gap-3">
-              <button
-                type="button"
-                disabled={!selectedClub}
-                onClick={onPlayRandom}
-                className="cta-glow flex-1 inline-flex items-center justify-center gap-2 min-h-14 px-6 py-3 rounded bg-primary text-on-primary font-headline text-label-lg uppercase tracking-wide transition-all duration-state-change ease-state-change hover:brightness-110 active:scale-[0.99] disabled:opacity-50"
-              >
-                <span
-                  className="material-symbols-outlined text-[22px]"
-                  style={{ fontVariationSettings: "'FILL' 1" }}
-                  aria-hidden="true"
+            <div className="flex flex-col gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  disabled={!selectedClub}
+                  onClick={onPlayRandom}
+                  className="cta-glow w-full inline-flex items-center justify-center gap-2 min-h-14 px-5 py-3 rounded bg-primary text-on-primary font-headline text-label-lg uppercase tracking-wide transition-all duration-state-change ease-state-change hover:brightness-110 active:scale-[0.99] disabled:opacity-50"
                 >
-                  bolt
-                </span>
-                <span>ENTRAR EM CAMPO (1x1)</span>
-              </button>
+                  <span
+                    className="material-symbols-outlined text-[22px]"
+                    style={{ fontVariationSettings: "'FILL' 1" }}
+                    aria-hidden="true"
+                  >
+                    bolt
+                  </span>
+                  <span>ENTRAR EM CAMPO (1x1)</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!selectedClub}
+                  onClick={onOpenGroupRoom}
+                  className="w-full inline-flex items-center justify-center gap-2 min-h-14 px-5 py-3 rounded bg-secondary text-on-secondary font-headline text-label-lg uppercase tracking-wide transition-all duration-state-change ease-state-change hover:brightness-110 active:scale-[0.99] disabled:opacity-50"
+                >
+                  <span
+                    className="material-symbols-outlined text-[22px]"
+                    style={{ fontVariationSettings: "'FILL' 1" }}
+                    aria-hidden="true"
+                  >
+                    groups
+                  </span>
+                  <span>SALA DA GALERA (ATÉ 30)</span>
+                </button>
+              </div>
 
               <button
                 type="button"
                 disabled={!selectedClub}
                 onClick={onCreateRoom}
-                className="broadcast-glass flex-1 inline-flex items-center justify-center gap-2 min-h-14 px-5 py-3 rounded border text-on-surface font-headline text-label-lg uppercase tracking-wide transition-colors duration-state-change ease-state-change hover:bg-surface-container-high hover:border-secondary disabled:opacity-50"
+                className="broadcast-glass w-full inline-flex items-center justify-center gap-2 min-h-12 px-5 py-2.5 rounded border text-on-surface font-headline text-label-lg uppercase tracking-wide transition-colors duration-state-change ease-state-change hover:bg-surface-container-high hover:border-secondary disabled:opacity-50"
               >
                 <span
                   className="material-symbols-outlined text-[20px] text-secondary"
@@ -159,7 +179,7 @@ export function LandingScreen({
                 >
                   share
                 </span>
-                <span>CRIAR SALA</span>
+                <span>DESAFIAR AMIGO 1x1 (SALA PRIVADA)</span>
               </button>
             </div>
           </section>

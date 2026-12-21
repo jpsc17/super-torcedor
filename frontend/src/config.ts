@@ -1,5 +1,6 @@
 import type {
   Club,
+  CreateGroupRoomResponse,
   CreateRoomResponse,
   DailyAnswerPayload,
   DailyChallengeResponse,
@@ -29,6 +30,23 @@ export const WS_URL = resolveWsUrl();
 export const CLUB_STORAGE_KEY = 'super_torcedor_club_id';
 export const CLIENT_ID_STORAGE_KEY = 'super_torcedor_client_id';
 export const DAILY_RESULT_STORAGE_KEY = 'super_torcedor_daily_result';
+export const NICKNAME_STORAGE_KEY = 'super_torcedor_nickname';
+
+export function getSavedNickname(): string {
+  try {
+    return localStorage.getItem(NICKNAME_STORAGE_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function saveNickname(nickname: string): void {
+  try {
+    localStorage.setItem(NICKNAME_STORAGE_KEY, nickname.trim().slice(0, 24));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 export function getOrCreateClientId(): string {
   try {
@@ -130,6 +148,25 @@ export async function createRoom(clubId?: number): Promise<CreateRoomResponse> {
   });
   if (!res.ok) {
     throw new Error('Não foi possível criar a sala privada.');
+  }
+  return res.json();
+}
+
+export async function createGroupRoom(
+  hostClientId: string,
+  rounds: 7 | 10 = 7,
+): Promise<CreateGroupRoomResponse> {
+  const res = await fetch(`${API_URL}/api/group-rooms`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      host_client_id: hostClientId,
+      rounds,
+      max_players: 30,
+    }),
+  });
+  if (!res.ok) {
+    throw new Error('Não foi possível criar a Sala da Galera.');
   }
   return res.json();
 }

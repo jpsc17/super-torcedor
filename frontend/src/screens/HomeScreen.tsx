@@ -14,6 +14,7 @@ interface HomeScreenProps {
   onOpenClubs: () => void;
   onOpenLanding: () => void;
   onOpenDaily: () => void;
+  onOpenGroupRoom: () => void;
   onPlayRandom: () => void;
   onCreateRoom: () => void;
   onRefreshRanking: () => void;
@@ -30,6 +31,7 @@ export function HomeScreen({
   onOpenClubs,
   onOpenLanding,
   onOpenDaily,
+  onOpenGroupRoom,
   onPlayRandom,
   onCreateRoom,
   onRefreshRanking,
@@ -97,21 +99,39 @@ export function HomeScreen({
 
             {/* Primary & Secondary CTAs */}
             <section className="flex flex-col gap-3" aria-label="Modos de jogo">
-              <button
-                type="button"
-                disabled={!selectedClub}
-                onClick={onPlayRandom}
-                className="cta-glow w-full inline-flex items-center justify-center gap-2 min-h-14 px-6 py-3 rounded bg-primary text-on-primary font-headline text-label-lg uppercase tracking-wide transition-all duration-state-change ease-state-change hover:brightness-110 active:scale-[0.99] disabled:opacity-50"
-              >
-                <span
-                  className="material-symbols-outlined text-[22px]"
-                  style={{ fontVariationSettings: "'FILL' 1" }}
-                  aria-hidden="true"
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  disabled={!selectedClub}
+                  onClick={onPlayRandom}
+                  className="cta-glow w-full inline-flex items-center justify-center gap-2 min-h-14 px-4 py-3 rounded bg-primary text-on-primary font-headline text-label-lg uppercase tracking-wide transition-all duration-state-change ease-state-change hover:brightness-110 active:scale-[0.99] disabled:opacity-50"
                 >
-                  sports_soccer
-                </span>
-                <span>DESAFIAR RIVAL (1x1)</span>
-              </button>
+                  <span
+                    className="material-symbols-outlined text-[22px]"
+                    style={{ fontVariationSettings: "'FILL' 1" }}
+                    aria-hidden="true"
+                  >
+                    sports_soccer
+                  </span>
+                  <span>DESAFIAR RIVAL (1x1)</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!selectedClub}
+                  onClick={onOpenGroupRoom}
+                  className="w-full inline-flex items-center justify-center gap-2 min-h-14 px-4 py-3 rounded bg-secondary text-on-secondary font-headline text-label-lg uppercase tracking-wide transition-all duration-state-change ease-state-change hover:brightness-110 active:scale-[0.99] disabled:opacity-50"
+                >
+                  <span
+                    className="material-symbols-outlined text-[22px]"
+                    style={{ fontVariationSettings: "'FILL' 1" }}
+                    aria-hidden="true"
+                  >
+                    groups
+                  </span>
+                  <span>SALA DA GALERA (ATÉ 30)</span>
+                </button>
+              </div>
 
               <button
                 type="button"
@@ -125,7 +145,7 @@ export function HomeScreen({
                 >
                   group_add
                 </span>
-                <span>CRIAR SALA COM AMIGO</span>
+                <span>CRIAR SALA 1x1 COM AMIGO</span>
               </button>
 
               {/* Featured Desafio Diário Card */}

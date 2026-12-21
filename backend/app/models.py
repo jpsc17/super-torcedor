@@ -122,3 +122,24 @@ class DailySubmitResponse(BaseModel):
     total_score: int
     ranking_points_awarded: int
     already_submitted: bool
+
+
+class CreateGroupRoomRequest(BaseModel):
+    host_client_id: str = Field(min_length=4, max_length=64)
+    rounds: Literal[7, 10] = 7
+    max_players: int = Field(default=30, ge=2, le=30)
+
+
+class CreateGroupRoomResponse(BaseModel):
+    code: str
+    ws_path: str
+    rounds: int
+    max_players: int
+    expires_in_seconds: int = 1800
+
+
+class JoinGroupMessage(BaseModel):
+    type: Literal["join_group"] = "join_group"
+    client_id: str = Field(min_length=4, max_length=64)
+    nickname: str = Field(min_length=1, max_length=24)
+    club_id: int = Field(ge=1)

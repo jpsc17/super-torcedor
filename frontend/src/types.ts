@@ -194,4 +194,110 @@ export interface SavedDailyResult {
   ranking_points_awarded: number;
 }
 
-export type Screen = 'landing' | 'home' | 'clubs' | 'matchmaking' | 'arena' | 'result' | 'daily';
+export interface CreateGroupRoomResponse {
+  code: string;
+  ws_path: string;
+  rounds: number;
+  max_players: number;
+  expires_in_seconds: number;
+}
+
+export interface GroupPlayerPublic {
+  client_id: string;
+  nickname: string;
+  club: Club;
+  is_host: boolean;
+  connected?: boolean;
+}
+
+export interface GroupLobbyUpdateEvent {
+  type: 'lobby_update';
+  room_code: string;
+  host_client_id: string;
+  rounds: number;
+  max_players: number;
+  status: 'lobby' | 'playing' | 'finished';
+  players: GroupPlayerPublic[];
+}
+
+export interface GroupMatchStartEvent {
+  type: 'group_match_start';
+  room_code: string;
+  host_client_id: string;
+  total_rounds: number;
+  players_count: number;
+}
+
+export interface GroupAnswerProgressEvent {
+  type: 'group_answer_progress';
+  round: number;
+  answered_count: number;
+  total_players: number;
+}
+
+export interface GroupLeaderboardEntry {
+  rank: number;
+  rank_delta: number;
+  client_id: string;
+  nickname: string;
+  club: Club;
+  score: number;
+  correct_count: number;
+  last_round_points: number;
+  is_correct: boolean;
+}
+
+export interface GroupRoundResultEvent {
+  type: 'group_round_result';
+  round: number;
+  total_rounds: number;
+  correct_index: number;
+  explanation: string | null;
+  is_title_goal: boolean;
+  multiplier: number;
+  you: {
+    selected_index: number | null;
+    is_correct: boolean;
+    points_earned: number;
+    tab_hidden: boolean;
+    total_score: number;
+    rank: number;
+    rank_delta: number;
+    total_players: number;
+  };
+  leaderboard: GroupLeaderboardEntry[];
+}
+
+export interface GroupMatchEndEvent {
+  type: 'group_match_end';
+  room_code: string;
+  host_client_id: string;
+  total_rounds: number;
+  total_players: number;
+  ranking_points_awarded: number;
+  winner_club_id: number | null;
+  podium: GroupLeaderboardEntry[];
+  last_place: GroupLeaderboardEntry | null;
+  leaderboard: GroupLeaderboardEntry[];
+}
+
+export type GroupServerEvent =
+  | GroupLobbyUpdateEvent
+  | GroupMatchStartEvent
+  | RoundStartEvent
+  | GroupAnswerProgressEvent
+  | GroupRoundResultEvent
+  | GroupMatchEndEvent
+  | ErrorEvent;
+
+export type Screen =
+  | 'landing'
+  | 'home'
+  | 'clubs'
+  | 'matchmaking'
+  | 'arena'
+  | 'result'
+  | 'daily'
+  | 'group_lobby'
+  | 'group_arena'
+  | 'group_podium';

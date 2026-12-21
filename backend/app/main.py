@@ -15,9 +15,12 @@ from pydantic import ValidationError
 
 from app import database
 from app.game_engine import PlayerSlot
+from app.group_rooms import GROUP_ROOM_TTL_SECONDS, GroupRoomManager
 from app.matchmaking import MatchmakingManager
 from app.models import (
     ClubOut,
+    CreateGroupRoomRequest,
+    CreateGroupRoomResponse,
     CreateRoomRequest,
     CreateRoomResponse,
     DailyChallengeResponse,
@@ -35,6 +38,7 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 matchmaking = MatchmakingManager()
+group_rooms = GroupRoomManager()
 
 
 @asynccontextmanager
@@ -164,6 +168,32 @@ async def create_private_room(payload: Optional[CreateRoomRequest] = None) -> Cr
     )
 
 
+@app.post("/api/group-rooms", response_model=CreateGroupRoomResponse, status_code=201)
+async def create_group_room(payload: CreateGroupRoomRequest) -> CreateGroupRoomResponse:
+    """Cria uma Sala da Galera (2 a 30 jogadores) com código de 4 letras e TTL de 30 min."""
+    room = await group_rooms.create_room(
+        host_client_id=payload.host_client_id,
+        rounds=payload.rounds,
+        max_players=payload.max_players,
+    )
+    return CreateGroupRoomResponse(
+        code=room.code,
+        ws_path=f"/ws/group/{room.code}",
+        rounds=room.rounds,
+        max_players=room.max_players,
+        expires_in_seconds=GROUP_ROOM_TTL_SECONDS,
+    )
+
+
+@app.get("/api/group-rooms/{code}")
+async def get_group_room_info(code: str) -> dict:
+    """Retorna metadados básicos de uma Sala da Galera existente."""
+    summary = await group_rooms.get_room_summary(code)
+    if summary is None:
+        raise HTTPException(status_code=404, detail="Sala da Galera não encontrada ou expirada.")
+    return summary
+
+
 async def _handshake_join_queue(websocket: WebSocket) -> Optional[PlayerSlot]:
     """Lê e valida a mensagem inicial join_queue enviada pelo cliente."""
     raw = await websocket.receive_json()
@@ -246,3 +276,10 @@ async def websocket_private_room(websocket: WebSocket, code: str) -> None:
         logger.exception("Erro no WebSocket /ws/room/%s: %s", normalized, exc)
         if player_slot is not None:
             player_slot.connected = False
+
+
+@app.websocket("/ws/group/{code}")
+async def websocket_group_room(websocket: WebSocket, code: str) -> None:
+    """Sala da Galera multiplayer (2 a 30 jogadores, sem bot)."""
+    await websocket.accept()
+    await group_rooms.handle_connection(code, websocket)
