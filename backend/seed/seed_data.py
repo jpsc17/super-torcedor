@@ -8,6 +8,8 @@ from pathlib import Path
 import asyncpg
 from dotenv import load_dotenv
 
+from seed.extra_questions_batch_2 import EXTRA_QUESTIONS_BATCH_2
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 SCHEMA_PATH = BASE_DIR / "seed" / "schema.sql"
 
@@ -1101,7 +1103,7 @@ async def run_seed() -> None:
                 club["badge_url"],
             )
 
-        for q in QUESTIONS + EXTRA_QUESTIONS:
+        for q in QUESTIONS + EXTRA_QUESTIONS + EXTRA_QUESTIONS_BATCH_2:
             prompt_text = q.get("prompt") or q["question"]
             category_text = CATEGORY_LABELS.get(q["category"], q["category"])
             await conn.execute(
