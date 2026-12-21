@@ -1,0 +1,110 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    background-color: #0b1120;
+    color: #f8fafc;
+    min-height: 100vh;
+  }
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+.stadium-backdrop {
+  background:
+    radial-gradient(ellipse 65% 45% at 5% 0%, rgba(226, 232, 240, 0.11) 0%, rgba(15, 23, 42, 0) 65%),
+    radial-gradient(ellipse 65% 45% at 95% 0%, rgba(226, 232, 240, 0.11) 0%, rgba(15, 23, 42, 0) 65%),
+    radial-gradient(ellipse 90% 40% at 50% 0%, rgba(34, 197, 94, 0.12) 0%, rgba(11, 17, 32, 0) 70%),
+    linear-gradient(180deg, #070b14 0%, #0b1120 50%, #0f172a 100%);
+}
+
+.stadium-backdrop-tall {
+  background:
+    radial-gradient(ellipse 70% 25% at 5% 0%, rgba(226, 232, 240, 0.11) 0%, rgba(15, 23, 42, 0) 65%),
+    radial-gradient(ellipse 70% 25% at 95% 0%, rgba(226, 232, 240, 0.11) 0%, rgba(15, 23, 42, 0) 65%),
+    radial-gradient(ellipse 90% 22% at 50% 0%, rgba(34, 197, 94, 0.14) 0%, rgba(11, 17, 32, 0) 70%),
+    linear-gradient(180deg, #070b14 0%, #0b1120 45%, #0f172a 100%);
+}
+
+.stadium-glow {
+  background: radial-gradient(
+    ellipse 75% 65% at 50% 35%,
+    rgba(34, 197, 94, 0.24) 0%,
+    rgba(250, 204, 21, 0.08) 45%,
+    rgba(11, 17, 32, 0) 78%
+  );
+}
+
+.hero-glow {
+  background: radial-gradient(
+    ellipse 80% 60% at 50% 20%,
+    rgba(34, 197, 94, 0.22) 0%,
+    rgba(250, 204, 21, 0.08) 48%,
+    rgba(11, 17, 32, 0) 80%
+  );
+}
+
+.scoreboard-glow {
+  background: radial-gradient(
+    ellipse 85% 60% at 50% 10%,
+    rgba(34, 197, 94, 0.18) 0%,
+    rgba(250, 204, 21, 0.06) 45%,
+    rgba(11, 17, 32, 0) 80%
+  );
+}
+
+.victory-glow {
+  background: radial-gradient(
+    ellipse 85% 65% at 50% 35%,
+    rgba(250, 204, 21, 0.22) 0%,
+    rgba(34, 197, 94, 0.1) 48%,
+    rgba(11, 17, 32, 0) 80%
+  );
+}
+
+.cta-glow {
+  box-shadow: 0 0 22px rgba(34, 197, 94, 0.38);
+}
+
+.timer-glow {
+  box-shadow: 0 0 12px rgba(34, 197, 94, 0.55);
+}
+
+.broadcast-glass {
+  background-color: rgba(17, 24, 39, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-color: rgba(248, 250, 252, 0.12);
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 1.8s cubic-bezier(0.2, 0, 0, 1) infinite;
+}

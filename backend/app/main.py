@@ -1,0 +1,248 @@
+"""Aplicação FastAPI principal do backend Super Torcedor."""
+
+from __future__ import annotations
+
+import logging
+import os
+from contextlib import asynccontextmanager
+from datetime import date
+from typing import AsyncIterator, Literal, Optional
+from uuid import uuid4
+
+from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import ValidationError
+
+from app import database
+from app.game_engine import PlayerSlot
+from app.matchmaking import MatchmakingManager
+from app.models import (
+    ClubOut,
+    CreateRoomRequest,
+    CreateRoomResponse,
+    DailyChallengeResponse,
+    DailyQuestionOut,
+    DailySubmitRequest,
+    DailySubmitResponse,
+    JoinQueueMessage,
+    RankingEntryOut,
+)
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
+)
+logger = logging.getLogger(__name__)
+
+matchmaking = MatchmakingManager()
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    await database.init_pool()
+    logger.info("Pool do PostgreSQL inicializado.")
+    try:
+        yield
+    finally:
+        await database.close_pool()
+        logger.info("Pool do PostgreSQL encerrado.")
+
+
+app = FastAPI(
+    title="Super Torcedor API",
+    description="Backend em tempo real do jogo web 1v1 de futebol Super Torcedor.",
+    version="1.1.0",
+    lifespan=lifespan,
+)
+
+# CORS configurável via ALLOWED_ORIGINS (fallback para CORS_ORIGINS / dev local)
+allowed_origins_env = (
+    os.getenv("ALLOWED_ORIGINS")
+    or os.getenv("CORS_ORIGINS")
+    or "http://localhost:5173,http://127.0.0.1:5173"
+)
+allow_origins = [origin.strip() for origin in allowed_origins_env.split(",") if origin.strip()]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allow_origins if allow_origins else ["*"],
+    allow_credentials=allow_origins != ["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/health")
+async def health_check() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.get("/api/clubs", response_model=list[ClubOut])
+async def list_clubs() -> list[ClubOut]:
+    """Lista todos os clubes disponíveis."""
+    return await database.fetch_clubs()
+
+
+@app.get("/api/ranking/today", response_model=list[RankingEntryOut])
+async def get_today_ranking(
+    sort_by: Literal["points", "efficiency"] = Query(default="points"),
+    min_matches: int = Query(default=0, ge=0),
+) -> list[RankingEntryOut]:
+    """Retorna o Top 10 do ranking de torcidas do dia (por pontos ou aproveitamento)."""
+    return await database.fetch_daily_ranking(
+        limit=10,
+        sort_by=sort_by,
+        min_matches=min_matches,
+    )
+
+
+@app.get("/api/daily", response_model=DailyChallengeResponse)
+async def get_daily_challenge(
+    client_id: Optional[str] = Query(default=None, max_length=64),
+) -> DailyChallengeResponse:
+    """Retorna as 5 perguntas fixas do Desafio Diário (sem correct_index)."""
+    today = date.today()
+    edition = database.get_daily_edition(today)
+    prepared = await database.get_daily_prepared_questions(today)
+
+    questions_out = [
+        DailyQuestionOut(
+            index=int(q["index"]),
+            id=int(q["id"]),
+            difficulty=q["difficulty"],
+            category=q["category"],
+            prompt=q["prompt"],
+            options=q["options"],
+            read_phase_ms=2000,
+            answer_phase_ms=8000,
+        )
+        for q in prepared
+    ]
+
+    previous = None
+    already_completed = False
+    if client_id and client_id.strip():
+        previous = await database.fetch_daily_submission(today, client_id.strip())
+        already_completed = previous is not None
+
+    return DailyChallengeResponse(
+        date=today.isoformat(),
+        edition=edition,
+        already_completed=already_completed,
+        previous_submission=previous,
+        questions=questions_out,
+    )
+
+
+@app.post("/api/daily/submit", response_model=DailySubmitResponse)
+async def submit_daily_challenge(payload: DailySubmitRequest) -> DailySubmitResponse:
+    """Valida respostas do Desafio Diário no servidor e pontua +2 pts ao clube (1x/dia se >= 3 acertos)."""
+    club = await database.fetch_club_by_id(payload.club_id)
+    if club is None:
+        raise HTTPException(status_code=404, detail="Clube não encontrado.")
+
+    today = date.today()
+    return await database.submit_daily_challenge(
+        target_date=today,
+        client_id=payload.client_id.strip(),
+        club_id=payload.club_id,
+        answers=payload.answers,
+    )
+
+
+@app.post("/api/rooms", response_model=CreateRoomResponse, status_code=201)
+async def create_private_room(payload: Optional[CreateRoomRequest] = None) -> CreateRoomResponse:
+    """Cria uma sala privada e retorna o código de 4 letras."""
+    if payload and payload.club_id is not None:
+        club = await database.fetch_club_by_id(payload.club_id)
+        if club is None:
+            raise HTTPException(status_code=404, detail="Clube não encontrado.")
+
+    code = await matchmaking.create_room()
+    return CreateRoomResponse(
+        code=code,
+        ws_path=f"/ws/room/{code}",
+    )
+
+
+async def _handshake_join_queue(websocket: WebSocket) -> Optional[PlayerSlot]:
+    """Lê e valida a mensagem inicial join_queue enviada pelo cliente."""
+    raw = await websocket.receive_json()
+    try:
+        join_msg = JoinQueueMessage.model_validate(raw)
+    except ValidationError as exc:
+        await websocket.send_json(
+            {
+                "type": "error",
+                "message": "Mensagem inicial inválida. Envie {'type': 'join_queue', 'club_id': <int>}.",
+                "details": exc.errors(),
+            }
+        )
+        await websocket.close(code=4000)
+        return None
+
+    club = await database.fetch_club_by_id(join_msg.club_id)
+    if club is None:
+        await websocket.send_json({"type": "error", "message": "Clube não encontrado."})
+        await websocket.close(code=4004)
+        return None
+
+    player_name = (join_msg.player_name or "").strip() or f"Torcedor_{uuid4().hex[:4].upper()}"
+    client_id = (join_msg.client_id or "").strip() or None
+    return PlayerSlot(
+        slot_id=f"p-{uuid4().hex[:8]}",
+        name=player_name,
+        club=club,
+        client_id=client_id,
+        websocket=websocket,
+        is_bot=False,
+        connected=True,
+    )
+
+
+@app.websocket("/ws/matchmaking")
+async def websocket_matchmaking(websocket: WebSocket) -> None:
+    """Fila 1v1 aleatória com fallback para Bot após 5 segundos."""
+    await websocket.accept()
+    player_slot: Optional[PlayerSlot] = None
+    try:
+        player_slot = await _handshake_join_queue(websocket)
+        if player_slot is None:
+            return
+        await matchmaking.enqueue_random(websocket, player_slot)
+    except WebSocketDisconnect:
+        if player_slot is not None:
+            player_slot.connected = False
+            await matchmaking.remove_from_queue(player_slot.slot_id)
+        logger.info("Cliente desconectado do /ws/matchmaking.")
+    except Exception as exc:
+        logger.exception("Erro no WebSocket /ws/matchmaking: %s", exc)
+        if player_slot is not None:
+            player_slot.connected = False
+            await matchmaking.remove_from_queue(player_slot.slot_id)
+
+
+@app.websocket("/ws/room/{code}")
+async def websocket_private_room(websocket: WebSocket, code: str) -> None:
+    """Sala privada por código de 4 letras com fallback para Bot após 5 segundos."""
+    await websocket.accept()
+    normalized = code.upper().strip()
+
+    if len(normalized) != 4 or not await matchmaking.room_exists(normalized):
+        await websocket.send_json({"type": "error", "message": "Sala não encontrada ou expirada."})
+        await websocket.close(code=4004)
+        return
+
+    player_slot: Optional[PlayerSlot] = None
+    try:
+        player_slot = await _handshake_join_queue(websocket)
+        if player_slot is None:
+            return
+        await matchmaking.join_private_room(normalized, websocket, player_slot)
+    except WebSocketDisconnect:
+        if player_slot is not None:
+            player_slot.connected = False
+        logger.info("Cliente desconectado da sala %s.", normalized)
+    except Exception as exc:
+        logger.exception("Erro no WebSocket /ws/room/%s: %s", normalized, exc)
+        if player_slot is not None:
+            player_slot.connected = False
