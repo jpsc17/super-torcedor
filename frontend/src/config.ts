@@ -1,10 +1,13 @@
 import type {
+  AdminOverviewResponse,
   Club,
   CreateGroupRoomResponse,
   CreateRoomResponse,
   DailyAnswerPayload,
   DailyChallengeResponse,
   DailySubmitResponse,
+  LiveStats,
+  OpenChallenge,
   RankingEntry,
   RankingSort,
   SavedDailyResult,
@@ -167,6 +170,37 @@ export async function createGroupRoom(
   });
   if (!res.ok) {
     throw new Error('Não foi possível criar a Sala da Galera.');
+  }
+  return res.json();
+}
+
+export async function fetchOpenChallenges(): Promise<OpenChallenge[]> {
+  const res = await fetch(`${API_URL}/api/challenges/open`);
+  if (!res.ok) {
+    throw new Error('Não foi possível carregar os desafios abertos.');
+  }
+  return res.json();
+}
+
+export async function fetchLiveStats(): Promise<LiveStats> {
+  const res = await fetch(`${API_URL}/api/stats/live`);
+  if (!res.ok) {
+    throw new Error('Não foi possível carregar estatísticas ao vivo.');
+  }
+  return res.json();
+}
+
+export async function fetchAdminOverview(adminKey: string): Promise<AdminOverviewResponse> {
+  const res = await fetch(`${API_URL}/api/admin/overview`, {
+    headers: {
+      'X-Admin-Key': adminKey,
+    },
+  });
+  if (res.status === 401) {
+    throw new Error('Chave de acesso inválida.');
+  }
+  if (!res.ok) {
+    throw new Error('Erro ao consultar o painel administrativo.');
   }
   return res.json();
 }

@@ -46,7 +46,7 @@ class CreateRoomRequest(BaseModel):
 class CreateRoomResponse(BaseModel):
     code: str
     ws_path: str
-    expires_in_seconds: int = 300
+    expires_in_seconds: int = 1200
 
 
 class QuestionRecord(BaseModel):
@@ -60,10 +60,11 @@ class QuestionRecord(BaseModel):
 
 
 class JoinQueueMessage(BaseModel):
-    type: Literal["join_queue"] = "join_queue"
+    type: Literal["join_queue", "accept_challenge"] = "join_queue"
     club_id: int = Field(ge=1)
     player_name: Optional[str] = Field(default=None, max_length=50)
     client_id: Optional[str] = Field(default=None, max_length=64)
+    challenge_id: Optional[str] = Field(default=None, max_length=32)
 
 
 class SubmitAnswerMessage(BaseModel):
@@ -143,3 +144,33 @@ class JoinGroupMessage(BaseModel):
     client_id: str = Field(min_length=4, max_length=64)
     nickname: str = Field(min_length=1, max_length=24)
     club_id: int = Field(ge=1)
+
+
+class OpenChallengeOut(BaseModel):
+    challenge_id: str
+    club: ClubOut
+    player_name: str
+    waiting_seconds: int
+
+
+class LiveStatsOut(BaseModel):
+    online_now: int
+    in_queue: int
+    active_matches: int
+    active_group_rooms: int
+
+
+class AdminPeriodMetricsOut(BaseModel):
+    unique_players: int
+    total_matches: int
+    human_vs_human: int
+    human_vs_bot: int
+    avg_matches_per_player: float
+    daily_completions: int
+
+
+class AdminOverviewOut(BaseModel):
+    live: LiveStatsOut
+    today: AdminPeriodMetricsOut
+    all_time: AdminPeriodMetricsOut
+    top_clubs_today: list[RankingEntryOut]

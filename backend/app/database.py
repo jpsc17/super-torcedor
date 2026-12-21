@@ -618,3 +618,64 @@ async def award_group_winner_points(club_id: int, points: int = 3) -> None:
         club_id,
         points,
     )
+
+
+async def fetch_admin_metrics() -> dict[str, Any]:
+    """Coleta métricas de hoje e acumuladas do PostgreSQL para o painel /admin."""
+    pool = get_pool()
+
+    async def _period(today_only: bool) -> dict[str, Any]:
+        match_filter = "WHERE created_at::date = CURRENT_DATE" if today_only else ""
+        daily_filter = "WHERE challenge_date = CURRENT_DATE" if today_only else ""
+
+        match_row = await pool.fetchrow(
+            f"""
+            SELECT
+                COUNT(*)::int AS total_matches,
+                COUNT(*) FILTER (WHERE NOT is_bot_match)::int AS human_vs_human,
+                COUNT(*) FILTER (WHERE is_bot_match)::int AS human_vs_bot
+            FROM matches
+            {match_filter};
+            """
+        )
+
+        unique_players = await pool.fetchval(
+            f"""
+            SELECT COUNT(DISTINCT cid)::int
+            FROM (
+                SELECT player1_client_id AS cid FROM matches {match_filter}
+                UNION
+                SELECT player2_client_id AS cid FROM matches {match_filter}
+                UNION
+                SELECT client_id AS cid FROM daily_submissions {daily_filter}
+            ) sub
+            WHERE cid IS NOT NULL AND cid <> '';
+            """
+        )
+
+        daily_completions = await pool.fetchval(
+            f"SELECT COUNT(*)::int FROM daily_submissions {daily_filter};"
+        )
+
+        total_matches = int(match_row["total_matches"] or 0)
+        unique_cnt = int(unique_players or 0)
+        avg_per_player = round(total_matches / unique_cnt, 2) if unique_cnt > 0 else 0.0
+
+        return {
+            "unique_players": unique_cnt,
+            "total_matches": total_matches,
+            "human_vs_human": int(match_row["human_vs_human"] or 0),
+            "human_vs_bot": int(match_row["human_vs_bot"] or 0),
+            "avg_matches_per_player": avg_per_player,
+            "daily_completions": int(daily_completions or 0),
+        }
+
+    today_metrics = await _period(today_only=True)
+    all_time_metrics = await _period(today_only=False)
+    top_clubs = await fetch_daily_ranking(limit=10)
+
+    return {
+        "today": today_metrics,
+        "all_time": all_time_metrics,
+        "top_clubs_today": top_clubs,
+    }

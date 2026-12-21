@@ -122,7 +122,21 @@ export interface MatchEndEvent {
 export interface RoomWaitingEvent {
   type: 'room_waiting';
   room_code: string;
+  expires_in_seconds?: number;
+  bot_fallback_seconds: number | null;
+}
+
+export interface QueueStatusEvent {
+  type: 'queue_status';
+  challenge_id: string;
+  online_count: number;
+  waiting_count: number;
   bot_fallback_seconds: number;
+}
+
+export interface ChallengeUnavailableEvent {
+  type: 'challenge_unavailable';
+  message: string;
 }
 
 export interface ErrorEvent {
@@ -137,6 +151,8 @@ export type ServerEvent =
   | RoundResultEvent
   | MatchEndEvent
   | RoomWaitingEvent
+  | QueueStatusEvent
+  | ChallengeUnavailableEvent
   | ErrorEvent;
 
 export interface DailyQuestion {
@@ -290,6 +306,36 @@ export type GroupServerEvent =
   | GroupMatchEndEvent
   | ErrorEvent;
 
+export interface OpenChallenge {
+  challenge_id: string;
+  club: Club;
+  player_name: string;
+  waiting_seconds: number;
+}
+
+export interface LiveStats {
+  online_now: number;
+  in_queue: number;
+  active_matches: number;
+  active_group_rooms: number;
+}
+
+export interface AdminPeriodMetrics {
+  unique_players: number;
+  total_matches: number;
+  human_vs_human: number;
+  human_vs_bot: number;
+  avg_matches_per_player: number;
+  daily_completions: number;
+}
+
+export interface AdminOverviewResponse {
+  live: LiveStats;
+  today: AdminPeriodMetrics;
+  all_time: AdminPeriodMetrics;
+  top_clubs_today: RankingEntry[];
+}
+
 export type Screen =
   | 'landing'
   | 'home'
@@ -300,4 +346,5 @@ export type Screen =
   | 'daily'
   | 'group_lobby'
   | 'group_arena'
-  | 'group_podium';
+  | 'group_podium'
+  | 'admin';

@@ -145,6 +145,18 @@ class GroupRoomManager:
                 "players_count": len(room.connected_players()),
             }
 
+    def live_stats(self) -> tuple[int, int]:
+        """Retorna (active_group_rooms, total_connected_group_players)."""
+        self._cleanup_expired_rooms()
+        active_rooms = 0
+        total_players = 0
+        for room in self._rooms.values():
+            count = len(room.connected_players())
+            if count > 0:
+                active_rooms += 1
+                total_players += count
+        return active_rooms, total_players
+
     @staticmethod
     async def _send_json(player: GroupPlayer, payload: dict[str, Any]) -> None:
         if not player.connected:

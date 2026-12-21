@@ -4,12 +4,15 @@ import {
   createGroupRoom,
   createRoom,
   fetchClubs,
+  fetchLiveStats,
+  fetchOpenChallenges,
   fetchTodayRanking,
   getOrCreateClientId,
   getSavedClubId,
   getSavedDailyResult,
   saveClubId,
 } from './config';
+import { AdminScreen } from './screens/AdminScreen';
 import { ArenaDuelScreen } from './screens/ArenaDuelScreen';
 import { ClubsScreen } from './screens/ClubsScreen';
 import { DailyChallengeScreen } from './screens/DailyChallengeScreen';
@@ -27,8 +30,11 @@ import type {
   GroupMatchEndEvent,
   GroupRoundResultEvent,
   GroupServerEvent,
+  LiveStats,
   MatchEndEvent,
   MatchFoundEvent,
+  OpenChallenge,
+  QueueStatusEvent,
   RankingEntry,
   RankingSort,
   RoundResultEvent,
@@ -50,15 +56,23 @@ function extractGroupRoomCodeFromUrl(): string | null {
   return match ? match[1].toUpperCase() : null;
 }
 
+function isAdminPath(): boolean {
+  return /^\/admin\/?$/i.test(window.location.pathname);
+}
+
 export function App() {
   const [clientId] = useState<string>(() => getOrCreateClientId());
-  const [screen, setScreen] = useState<Screen>(() =>
-    extractGroupRoomCodeFromUrl() ? 'group_lobby' : 'landing',
-  );
+  const [screen, setScreen] = useState<Screen>(() => {
+    if (isAdminPath()) return 'admin';
+    if (extractGroupRoomCodeFromUrl()) return 'group_lobby';
+    return 'landing';
+  });
   const [clubs, setClubs] = useState<Club[]>([]);
   const [selectedClub, setSelectedClub] = useState<Club | null>(null);
   const [ranking, setRanking] = useState<RankingEntry[]>([]);
   const [rankingSort, setRankingSort] = useState<RankingSort>('points');
+  const [openChallenges, setOpenChallenges] = useState<OpenChallenge[]>([]);
+  const [liveStats, setLiveStats] = useState<LiveStats | null>(null);
   const [dailyCompleted, setDailyCompleted] = useState<SavedDailyResult | null>(() =>
     getSavedDailyResult(),
   );
@@ -69,6 +83,7 @@ export function App() {
   const [queueMode, setQueueMode] = useState<'random' | 'private'>('random');
   const [roomCode, setRoomCode] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState('Procurando torcedor rival...');
+  const [queueStatus, setQueueStatus] = useState<QueueStatusEvent | null>(null);
 
   // Estado da partida 1x1
   const [match, setMatch] = useState<MatchFoundEvent | null>(null);
@@ -178,6 +193,29 @@ export function App() {
     };
   }, [closeSocket, closeGroupSocket, clearHiddenTimer]);
 
+  const loadLobbyTelemetry = useCallback(async () => {
+    try {
+      const [openData, statsData] = await Promise.all([
+        fetchOpenChallenges().catch(() => [] as OpenChallenge[]),
+        fetchLiveStats().catch(() => null),
+      ]);
+      setOpenChallenges(openData);
+      if (statsData) setLiveStats(statsData);
+    } catch {
+      // Silencioso
+    }
+  }, []);
+
+  // Polling de desafios abertos e online_now a cada 5s enquanto estiver na Home
+  useEffect(() => {
+    if (screen !== 'home') return;
+    void loadLobbyTelemetry();
+    const id = window.setInterval(() => {
+      void loadLobbyTelemetry();
+    }, 5000);
+    return () => window.clearInterval(id);
+  }, [screen, loadLobbyTelemetry]);
+
   // Tolerância anti-cola mobile (> 1500ms oculto durante rodada 1x1 ou Sala da Galera)
   useEffect(() => {
     const activeDuelRound = screen === 'arena' && currentRound && !roundResult;
@@ -237,17 +275,24 @@ export function App() {
   };
 
   const connectMatchWebSocket = useCallback(
-    (path: string, club: Club, mode: 'random' | 'private', code: string | null) => {
+    (
+      path: string,
+      club: Club,
+      mode: 'random' | 'private',
+      code: string | null,
+      acceptChallengeId?: string,
+    ) => {
       closeGroupSocket();
       closeSocket();
       resetMatchState();
       setError(null);
       setQueueMode(mode);
       setRoomCode(code);
+      setQueueStatus(null);
       setStatusMessage(
         mode === 'private'
-          ? 'Compartilhe o código! Se ninguém entrar em 5s, um rival bot assume.'
-          : 'Procurando rival online (bot calibrado em 5s)...',
+          ? 'Compartilhe o código! A sala privada fica aberta por 20 minutos aguardando seu amigo.'
+          : 'Seu desafio está aberto no saguão. Aguardando um rival real...',
       );
       setScreen('matchmaking');
 
@@ -255,14 +300,26 @@ export function App() {
       wsRef.current = socket;
 
       socket.onopen = () => {
-        socket.send(
-          JSON.stringify({
-            type: 'join_queue',
-            club_id: club.id,
-            client_id: clientId,
-            player_name: `Torcedor ${club.short_name}`,
-          }),
-        );
+        if (acceptChallengeId) {
+          socket.send(
+            JSON.stringify({
+              type: 'accept_challenge',
+              challenge_id: acceptChallengeId,
+              club_id: club.id,
+              client_id: clientId,
+              player_name: `Torcedor ${club.short_name}`,
+            }),
+          );
+        } else {
+          socket.send(
+            JSON.stringify({
+              type: 'join_queue',
+              club_id: club.id,
+              client_id: clientId,
+              player_name: `Torcedor ${club.short_name}`,
+            }),
+          );
+        }
       };
 
       socket.onmessage = (evt) => {
@@ -276,8 +333,16 @@ export function App() {
         switch (data.type) {
           case 'room_waiting':
             setStatusMessage(
-              `Sala ${data.room_code} aberta! Aguardando amigo (${data.bot_fallback_seconds}s para bot)...`,
+              `Sala ${data.room_code} aberta! Aguardando seu amigo entrar (válida por 20 min).`,
             );
+            break;
+
+          case 'queue_status':
+            setQueueStatus(data);
+            break;
+
+          case 'challenge_unavailable':
+            setStatusMessage(data.message);
             break;
 
           case 'match_found':
@@ -461,6 +526,17 @@ export function App() {
     connectMatchWebSocket('/ws/matchmaking', selectedClub, 'random', null);
   };
 
+  const handleAcceptChallenge = (challengeId: string) => {
+    if (!selectedClub) return;
+    connectMatchWebSocket('/ws/matchmaking', selectedClub, 'random', null, challengeId);
+  };
+
+  const handlePlayBotNow = () => {
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({ type: 'play_bot_now' }));
+    }
+  };
+
   const handleCreateRoom = async () => {
     if (!selectedClub) return;
     setError(null);
@@ -561,6 +637,17 @@ export function App() {
     setScreen('home');
   };
 
+  if (screen === 'admin') {
+    return (
+      <AdminScreen
+        onBackHome={() => {
+          window.history.replaceState({}, '', '/');
+          setScreen('home');
+        }}
+      />
+    );
+  }
+
   if (screen === 'clubs') {
     return (
       <ClubsScreen
@@ -648,6 +735,8 @@ export function App() {
         mode={queueMode}
         roomCode={roomCode}
         statusMessage={statusMessage}
+        queueStatus={queueStatus}
+        onPlayBotNow={handlePlayBotNow}
         onCancel={handleCancelMatchmaking}
       />
     );
@@ -689,6 +778,8 @@ export function App() {
         selectedClub={selectedClub}
         ranking={ranking}
         rankingSort={rankingSort}
+        openChallenges={openChallenges}
+        liveStats={liveStats}
         loading={loading}
         error={error}
         dailyCompleted={dailyCompleted}
@@ -697,6 +788,7 @@ export function App() {
         onOpenLanding={() => setScreen('landing')}
         onOpenDaily={() => setScreen('daily')}
         onOpenGroupRoom={handleOpenGroupEntry}
+        onAcceptChallenge={handleAcceptChallenge}
         onPlayRandom={handlePlayRandom}
         onCreateRoom={handleCreateRoom}
         onRefreshRanking={() => void loadRanking()}

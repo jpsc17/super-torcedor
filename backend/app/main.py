@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hmac
 import logging
 import os
 from contextlib import asynccontextmanager
@@ -9,15 +10,17 @@ from datetime import date
 from typing import AsyncIterator, Literal, Optional
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Header, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import ValidationError
 
 from app import database
 from app.game_engine import PlayerSlot
 from app.group_rooms import GROUP_ROOM_TTL_SECONDS, GroupRoomManager
-from app.matchmaking import MatchmakingManager
+from app.matchmaking import MatchmakingManager, ROOM_TTL_SECONDS
 from app.models import (
+    AdminOverviewOut,
+    AdminPeriodMetricsOut,
     ClubOut,
     CreateGroupRoomRequest,
     CreateGroupRoomResponse,
@@ -28,6 +31,8 @@ from app.models import (
     DailySubmitRequest,
     DailySubmitResponse,
     JoinQueueMessage,
+    LiveStatsOut,
+    OpenChallengeOut,
     RankingEntryOut,
 )
 
@@ -39,6 +44,7 @@ logger = logging.getLogger(__name__)
 
 matchmaking = MatchmakingManager()
 group_rooms = GroupRoomManager()
+matchmaking.set_external_online_provider(lambda: group_rooms.live_stats()[1])
 
 
 @asynccontextmanager
@@ -54,8 +60,8 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(
     title="Super Torcedor API",
-    description="Backend em tempo real do jogo web 1v1 de futebol Super Torcedor.",
-    version="1.1.0",
+    description="Backend em tempo real do jogo web 1v1 e multiplayer Super Torcedor.",
+    version="1.2.0",
     lifespan=lifespan,
 )
 
@@ -75,6 +81,17 @@ app.add_middleware(
 )
 
 
+def _compute_live_stats() -> LiveStatsOut:
+    mm_stats = matchmaking.live_stats()
+    active_group_rooms, _ = group_rooms.live_stats()
+    return LiveStatsOut(
+        online_now=mm_stats["online_now"],
+        in_queue=mm_stats["in_queue"],
+        active_matches=mm_stats["active_matches"],
+        active_group_rooms=active_group_rooms,
+    )
+
+
 @app.get("/health")
 async def health_check() -> dict[str, str]:
     return {"status": "ok"}
@@ -84,6 +101,41 @@ async def health_check() -> dict[str, str]:
 async def list_clubs() -> list[ClubOut]:
     """Lista todos os clubes disponíveis."""
     return await database.fetch_clubs()
+
+
+@app.get("/api/challenges/open", response_model=list[OpenChallengeOut])
+async def list_open_challenges() -> list[OpenChallengeOut]:
+    """Retorna os jogadores atualmente aguardando na fila 1x1 (Saguão de Desafios Abertos)."""
+    return await matchmaking.list_open_challenges()
+
+
+@app.get("/api/stats/live", response_model=LiveStatsOut)
+async def get_live_stats() -> LiveStatsOut:
+    """Retorna telemetria ao vivo a partir das conexões WebSocket ativas em memória."""
+    return _compute_live_stats()
+
+
+@app.get("/api/admin/overview", response_model=AdminOverviewOut)
+async def get_admin_overview(
+    x_admin_key: Optional[str] = Header(default=None, alias="X-Admin-Key"),
+) -> AdminOverviewOut:
+    """Painel administrativo protegido por X-Admin-Key (variável de ambiente ADMIN_KEY)."""
+    expected_key = (os.getenv("ADMIN_KEY") or "").strip()
+    if not expected_key:
+        raise HTTPException(
+            status_code=503,
+            detail="ADMIN_KEY não configurada no servidor.",
+        )
+    if not x_admin_key or not hmac.compare_digest(x_admin_key.strip(), expected_key):
+        raise HTTPException(status_code=401, detail="Chave de acesso inválida.")
+
+    db_metrics = await database.fetch_admin_metrics()
+    return AdminOverviewOut(
+        live=_compute_live_stats(),
+        today=AdminPeriodMetricsOut(**db_metrics["today"]),
+        all_time=AdminPeriodMetricsOut(**db_metrics["all_time"]),
+        top_clubs_today=db_metrics["top_clubs_today"],
+    )
 
 
 @app.get("/api/ranking/today", response_model=list[RankingEntryOut])
@@ -155,7 +207,7 @@ async def submit_daily_challenge(payload: DailySubmitRequest) -> DailySubmitResp
 
 @app.post("/api/rooms", response_model=CreateRoomResponse, status_code=201)
 async def create_private_room(payload: Optional[CreateRoomRequest] = None) -> CreateRoomResponse:
-    """Cria uma sala privada e retorna o código de 4 letras."""
+    """Cria uma sala privada 1x1 (TTL 20 min, sem fallback para Bot) e retorna o código de 4 letras."""
     if payload and payload.club_id is not None:
         club = await database.fetch_club_by_id(payload.club_id)
         if club is None:
@@ -165,6 +217,7 @@ async def create_private_room(payload: Optional[CreateRoomRequest] = None) -> Cr
     return CreateRoomResponse(
         code=code,
         ws_path=f"/ws/room/{code}",
+        expires_in_seconds=ROOM_TTL_SECONDS,
     )
 
 
@@ -194,8 +247,8 @@ async def get_group_room_info(code: str) -> dict:
     return summary
 
 
-async def _handshake_join_queue(websocket: WebSocket) -> Optional[PlayerSlot]:
-    """Lê e valida a mensagem inicial join_queue enviada pelo cliente."""
+async def _handshake_join_queue(websocket: WebSocket) -> Optional[tuple[PlayerSlot, JoinQueueMessage]]:
+    """Lê e valida a mensagem inicial join_queue ou accept_challenge enviada pelo cliente."""
     raw = await websocket.receive_json()
     try:
         join_msg = JoinQueueMessage.model_validate(raw)
@@ -203,7 +256,7 @@ async def _handshake_join_queue(websocket: WebSocket) -> Optional[PlayerSlot]:
         await websocket.send_json(
             {
                 "type": "error",
-                "message": "Mensagem inicial inválida. Envie {'type': 'join_queue', 'club_id': <int>}.",
+                "message": "Mensagem inicial inválida. Envie join_queue ou accept_challenge com club_id.",
                 "details": exc.errors(),
             }
         )
@@ -218,7 +271,7 @@ async def _handshake_join_queue(websocket: WebSocket) -> Optional[PlayerSlot]:
 
     player_name = (join_msg.player_name or "").strip() or f"Torcedor_{uuid4().hex[:4].upper()}"
     client_id = (join_msg.client_id or "").strip() or None
-    return PlayerSlot(
+    slot = PlayerSlot(
         slot_id=f"p-{uuid4().hex[:8]}",
         name=player_name,
         club=club,
@@ -227,18 +280,27 @@ async def _handshake_join_queue(websocket: WebSocket) -> Optional[PlayerSlot]:
         is_bot=False,
         connected=True,
     )
+    return slot, join_msg
 
 
 @app.websocket("/ws/matchmaking")
 async def websocket_matchmaking(websocket: WebSocket) -> None:
-    """Fila 1v1 aleatória com fallback para Bot após 5 segundos."""
+    """Fila 1v1 aleatória (3 min de espera / saguão aberto / play_bot_now / accept_challenge)."""
     await websocket.accept()
     player_slot: Optional[PlayerSlot] = None
     try:
-        player_slot = await _handshake_join_queue(websocket)
-        if player_slot is None:
+        handshake = await _handshake_join_queue(websocket)
+        if handshake is None:
             return
-        await matchmaking.enqueue_random(websocket, player_slot)
+        player_slot, join_msg = handshake
+        if join_msg.type == "accept_challenge" and join_msg.challenge_id:
+            await matchmaking.accept_open_challenge(
+                websocket,
+                player_slot,
+                join_msg.challenge_id.strip(),
+            )
+        else:
+            await matchmaking.enqueue_random(websocket, player_slot)
     except WebSocketDisconnect:
         if player_slot is not None:
             player_slot.connected = False
@@ -253,7 +315,7 @@ async def websocket_matchmaking(websocket: WebSocket) -> None:
 
 @app.websocket("/ws/room/{code}")
 async def websocket_private_room(websocket: WebSocket, code: str) -> None:
-    """Sala privada por código de 4 letras com fallback para Bot após 5 segundos."""
+    """Sala privada 1x1 por código de 4 letras (TTL 20 min, sem fallback para Bot)."""
     await websocket.accept()
     normalized = code.upper().strip()
 
@@ -264,9 +326,10 @@ async def websocket_private_room(websocket: WebSocket, code: str) -> None:
 
     player_slot: Optional[PlayerSlot] = None
     try:
-        player_slot = await _handshake_join_queue(websocket)
-        if player_slot is None:
+        handshake = await _handshake_join_queue(websocket)
+        if handshake is None:
             return
+        player_slot, _ = handshake
         await matchmaking.join_private_room(normalized, websocket, player_slot)
     except WebSocketDisconnect:
         if player_slot is not None:
