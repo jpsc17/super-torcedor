@@ -861,9 +861,11 @@ export function App() {
         ranking={ranking}
         liveStats={liveStats}
         loading={loading}
+        dailyCompleted={dailyCompleted}
         onSelectClub={handleSelectClub}
         onGoHome={() => setScreen('home')}
         onOpenClubs={() => setScreen('clubs')}
+        onOpenDaily={() => setScreen('daily')}
         onPlayRandom={handlePlayRandom}
         onOpenGroupRoom={handleOpenGroupEntry}
         onCreateRoom={handleCreateRoom}

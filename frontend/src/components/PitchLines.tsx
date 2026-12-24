@@ -1,18 +1,26 @@
 interface PitchLinesProps {
   tall?: boolean;
+  dotGrid?: boolean;
 }
 
-export function PitchLines({ tall = false }: PitchLinesProps) {
+export function PitchLines({ tall = false, dotGrid = false }: PitchLinesProps) {
   return (
     <div className="pointer-events-none fixed inset-0 w-full h-full overflow-hidden z-0" aria-hidden="true">
-      {/* Grade arquitetônica muito sutil no topo */}
-      <div className="arena-top-grid absolute inset-x-0 top-0 h-[380px] md:h-[460px]" />
+      {/* Feixe sutil de refletor de estádio no topo */}
+      <div className="stadium-spotlight" />
 
-      {/* Linhas táticas muito sutis (~3% de opacidade) */}
+      {/* Dot-grid espacial ou grade arquitetônica sutil */}
+      {dotGrid ? (
+        <div className="arena-dot-grid absolute inset-0" />
+      ) : (
+        <div className="arena-top-grid absolute inset-x-0 top-0 h-[380px] md:h-[460px]" />
+      )}
+
+      {/* Linhas táticas muito sutis com respiração discreta */}
       <svg
         viewBox="0 0 1440 900"
         fill="none"
-        className="hidden md:block w-full h-full opacity-[0.03]"
+        className="hidden md:block w-full h-full pitch-lines-breathe"
         preserveAspectRatio="xMidYMid slice"
       >
         <rect x="40" y="36" width="1360" height="828" stroke="#F8FAFC" strokeWidth="1.5" />
@@ -30,7 +38,7 @@ export function PitchLines({ tall = false }: PitchLinesProps) {
       <svg
         viewBox={tall ? '0 0 390 1200' : '0 0 390 884'}
         fill="none"
-        className="md:hidden w-full h-full opacity-[0.03]"
+        className="md:hidden w-full h-full pitch-lines-breathe"
         preserveAspectRatio="xMidYMid slice"
       >
         <rect

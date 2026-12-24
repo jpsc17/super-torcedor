@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { toPng } from 'html-to-image';
 import { ClubBadge } from '../components/ClubBadge';
 import { PitchLines } from '../components/PitchLines';
@@ -13,6 +14,10 @@ interface MatchResultScreenProps {
   onGoHome: () => void;
 }
 
+const EASE_BROADCAST = [0.22, 1, 0.36, 1] as const;
+const FOCUS_RING =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[#090D16]';
+
 export function MatchResultScreen({
   result,
   playerCorrectCount,
@@ -20,12 +25,14 @@ export function MatchResultScreen({
   onRematch,
   onGoHome,
 }: MatchResultScreenProps) {
+  const prefersReduced = useReducedMotion();
   const shareCardRef = useRef<HTMLDivElement | null>(null);
   const [generating, setGenerating] = useState(false);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
 
   const isWin = result.result === 'win';
   const isDraw = result.result === 'draw';
+  const isLoss = result.result === 'loss';
 
   const headline = isWin ? (
     <>
@@ -92,11 +99,14 @@ export function MatchResultScreen({
   };
 
   return (
-    <div className="stadium-backdrop min-h-screen w-full relative overflow-x-hidden flex flex-col justify-center px-4 py-6 md:px-6 md:py-10">
+    <div className="stadium-backdrop min-h-[100dvh] w-full relative overflow-x-clip flex flex-col justify-center px-4 py-6 md:px-6 md:py-10">
       <PitchLines />
 
       <div className="relative z-10 w-full max-w-xl mx-auto flex flex-col gap-6">
-        <header
+        <motion.header
+          initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: prefersReduced ? 0 : 0.3, ease: EASE_BROADCAST }}
           className={`flex flex-col gap-1.5 border-l-2 pl-4 ${
             isWin ? 'border-primary' : isDraw ? 'border-secondary' : 'border-error'
           }`}
@@ -108,22 +118,43 @@ export function MatchResultScreen({
           <h1 className="font-display text-display-lg-mobile md:text-display-lg text-on-surface uppercase tracking-tight leading-none">
             {headline}
           </h1>
-        </header>
+        </motion.header>
 
-        {/* Final Scoreboard */}
-        <article className="bg-[#111827] border border-white/[0.08] rounded-[3px] p-5 md:p-7 flex flex-col gap-5">
+        {/* Final Scoreboard com revelação de impacto */}
+        <motion.article
+          initial={prefersReduced ? false : { opacity: 0, y: 14, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: prefersReduced ? 0 : 0.34, delay: prefersReduced ? 0 : 0.08, ease: EASE_BROADCAST }}
+          className={`bg-[#111827] border border-white/[0.08] border-t-2 rounded-[3px] p-5 md:p-7 flex flex-col gap-5 ${
+            isWin ? 'border-t-primary' : isDraw ? 'border-t-secondary' : 'border-t-error'
+          }`}
+        >
           <div className="w-full grid grid-cols-3 items-center gap-3 text-center">
-            <div className="flex flex-col items-center gap-2">
+            <motion.div
+              initial={prefersReduced ? false : { scale: isWin ? 0.8 : 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={
+                prefersReduced
+                  ? { duration: 0 }
+                  : { type: 'spring', stiffness: 360, damping: 22, delay: 0.14 }
+              }
+              className="flex flex-col items-center gap-2 min-w-0"
+            >
               <ClubBadge club={result.you.club} size="lg" highlighted={isWin} />
-              <span className="font-title text-title-md text-on-surface leading-tight">
+              <span className="font-title text-title-md text-on-surface leading-tight truncate max-w-full">
                 {result.you.club.name}
               </span>
               <span className="font-mono text-[11px] text-primary uppercase tabular-nums">
                 {playerCorrectCount}/{result.total_rounds} acertos
               </span>
-            </div>
+            </motion.div>
 
-            <div className="flex flex-col items-center gap-1">
+            <motion.div
+              initial={prefersReduced ? false : { scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ duration: prefersReduced ? 0 : 0.3, delay: prefersReduced ? 0 : 0.2, ease: EASE_BROADCAST }}
+              className="flex flex-col items-center gap-1"
+            >
               <span className="font-mono text-[11px] text-on-surface-variant uppercase">
                 Placar Final
               </span>
@@ -141,26 +172,40 @@ export function MatchResultScreen({
                   Pên: {result.you.penalty_goals} × {result.opponent.penalty_goals}
                 </span>
               )}
-            </div>
+            </motion.div>
 
-            <div className="flex flex-col items-center gap-2">
-              <ClubBadge club={result.opponent.club} size="lg" />
-              <span className="font-title text-title-md text-on-surface leading-tight">
+            <motion.div
+              initial={prefersReduced ? false : { scale: isLoss ? 0.8 : 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={
+                prefersReduced
+                  ? { duration: 0 }
+                  : { type: 'spring', stiffness: 360, damping: 22, delay: 0.18 }
+              }
+              className="flex flex-col items-center gap-2 min-w-0"
+            >
+              <ClubBadge club={result.opponent.club} size="lg" highlighted={isLoss} />
+              <span className="font-title text-title-md text-on-surface leading-tight truncate max-w-full">
                 {result.opponent.club.name}
               </span>
               <span className="font-mono text-[11px] text-on-surface-variant uppercase tabular-nums">
                 {opponentCorrectCount}/{result.total_rounds} acertos
               </span>
-            </div>
+            </motion.div>
           </div>
 
-          <div
+          <motion.div
             role="status"
-            className="w-full border-t border-white/10 pt-4 text-center font-mono text-[12px] text-primary"
+            initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: prefersReduced ? 0 : 0.28, delay: prefersReduced ? 0 : 0.28, ease: EASE_BROADCAST }}
+            className={`w-full border-t border-white/10 pt-4 text-center font-mono text-[12px] tabular-nums ${
+              result.ranking_points_awarded > 0 ? 'text-primary font-semibold' : 'text-on-surface-variant'
+            }`}
           >
             {rankingMessage}
-          </div>
-        </article>
+          </motion.div>
+        </motion.article>
 
         {shareFeedback && (
           <p className="font-mono text-[12px] text-secondary uppercase text-center">
@@ -168,34 +213,39 @@ export function MatchResultScreen({
           </p>
         )}
 
-        <footer className="flex flex-col gap-3">
+        <motion.footer
+          initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: prefersReduced ? 0 : 0.28, delay: prefersReduced ? 0 : 0.34, ease: EASE_BROADCAST }}
+          className="flex flex-col gap-3"
+        >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <button
               type="button"
-              onClick={handleShareCard}
-              disabled={generating}
-              className="w-full inline-flex items-center justify-center min-h-14 px-5 py-3 rounded-[3px] bg-secondary text-on-secondary font-headline text-label-lg uppercase tracking-wider hover:brightness-110 transition-colors disabled:opacity-60"
+              onClick={onRematch}
+              className={`btn-tactile btn-primary-sweep w-full inline-flex items-center justify-center min-h-14 px-5 py-3 rounded-[3px] bg-primary text-on-primary font-headline text-label-lg uppercase tracking-wider hover:brightness-110 ${FOCUS_RING}`}
             >
-              {generating ? 'GERANDO CARD...' : 'COMPARTILHAR CARD'}
+              <span className="relative z-10">REVANCHE</span>
             </button>
 
             <button
               type="button"
-              onClick={onRematch}
-              className="w-full inline-flex items-center justify-center min-h-14 px-5 py-3 rounded-[3px] bg-primary text-on-primary font-headline text-label-lg uppercase tracking-wider hover:brightness-110 transition-colors"
+              onClick={handleShareCard}
+              disabled={generating}
+              className={`btn-tactile w-full inline-flex items-center justify-center min-h-14 px-5 py-3 rounded-[3px] bg-[#161F30] border border-white/10 border-l-2 border-l-secondary/80 text-on-surface font-headline text-label-lg uppercase tracking-wider hover:bg-[#1B263B] hover:border-secondary disabled:opacity-60 ${FOCUS_RING}`}
             >
-              REVANCHE
+              {generating ? 'GERANDO CARD...' : 'COMPARTILHAR CARD'}
             </button>
           </div>
 
           <button
             type="button"
             onClick={onGoHome}
-            className="w-full inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-[3px] text-on-surface-variant font-label text-label-md uppercase hover:text-on-surface transition-colors"
+            className={`btn-tactile w-full inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-[3px] text-on-surface-variant font-label text-label-md uppercase hover:text-on-surface ${FOCUS_RING}`}
           >
             Voltar ao início
           </button>
-        </footer>
+        </motion.footer>
       </div>
 
       {/* Off-screen 9:16 Vertical Share Card (540x960 @2x = 1080x1920 PNG) */}

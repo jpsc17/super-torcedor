@@ -71,7 +71,7 @@ export function MatchmakingScreen({
   const maxSeconds = queueStatus?.bot_fallback_seconds || 180;
 
   return (
-    <div className="stadium-backdrop min-h-screen w-full relative overflow-hidden flex flex-col justify-between px-4 py-6 md:px-6 md:py-8">
+    <div className="stadium-backdrop min-h-[100dvh] w-full relative overflow-x-clip flex flex-col justify-between px-4 py-6 md:px-6 md:py-8">
       <PitchLines />
 
       <div className="relative z-10 w-full max-w-lg mx-auto flex flex-col justify-between flex-1 gap-8">
@@ -146,7 +146,7 @@ export function MatchmakingScreen({
                 <button
                   type="button"
                   onClick={handleCopyLink}
-                  className="flex-1 inline-flex items-center justify-center gap-2 min-h-12 px-5 py-2.5 rounded-[3px] bg-secondary text-on-secondary font-headline text-label-lg uppercase tracking-wider hover:brightness-110 transition-colors"
+                  className="btn-tactile flex-1 inline-flex items-center justify-center gap-2 min-h-12 px-5 py-2.5 rounded-[3px] bg-secondary text-on-secondary font-headline text-label-lg uppercase tracking-wider hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[#090D16]"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     {copied ? 'check' : 'content_copy'}
@@ -173,7 +173,7 @@ export function MatchmakingScreen({
               type="button"
               disabled={botRequested}
               onClick={handleBotClick}
-              className="w-full inline-flex items-center justify-center min-h-12 px-5 py-3 rounded-[3px] bg-[#111827] border border-secondary text-secondary font-headline text-label-lg uppercase tracking-wider hover:bg-secondary hover:text-on-secondary transition-colors disabled:opacity-60"
+              className="btn-tactile w-full inline-flex items-center justify-center min-h-12 px-5 py-3 rounded-[3px] bg-[#111827] border border-secondary text-secondary font-headline text-label-lg uppercase tracking-wider hover:bg-secondary hover:text-on-secondary disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[#090D16]"
             >
               {botRequested
                 ? 'CONVOCANDO RIVAL BOT...'
@@ -184,7 +184,7 @@ export function MatchmakingScreen({
           <button
             type="button"
             onClick={onCancel}
-            className="w-full inline-flex items-center justify-center min-h-12 px-4 py-2 rounded-[3px] bg-[#111827] border border-white/10 text-on-surface-variant font-label text-label-md uppercase hover:text-on-surface hover:border-error transition-colors"
+            className="btn-tactile w-full inline-flex items-center justify-center min-h-12 px-4 py-2 rounded-[3px] bg-[#111827] border border-white/10 text-on-surface-variant font-label text-label-md uppercase hover:text-on-surface hover:border-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[#090D16]"
           >
             Cancelar busca
           </button>
