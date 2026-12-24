@@ -22,7 +22,7 @@ export function SiteFooter({ onNavigateLegal }: SiteFooterProps) {
             e.preventDefault();
             onNavigateLegal('regras');
           }}
-          className="font-label text-label-sm uppercase text-on-surface-variant hover:text-on-surface transition-colors"
+          className="font-label text-label-sm uppercase text-on-surface-variant hover:text-on-surface transition-colors rounded-[2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[#090D16]"
         >
           Regras
         </a>
@@ -32,7 +32,7 @@ export function SiteFooter({ onNavigateLegal }: SiteFooterProps) {
             e.preventDefault();
             onNavigateLegal('privacidade');
           }}
-          className="font-label text-label-sm uppercase text-on-surface-variant hover:text-on-surface transition-colors"
+          className="font-label text-label-sm uppercase text-on-surface-variant hover:text-on-surface transition-colors rounded-[2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[#090D16]"
         >
           Privacidade
         </a>
@@ -42,7 +42,7 @@ export function SiteFooter({ onNavigateLegal }: SiteFooterProps) {
             e.preventDefault();
             onNavigateLegal('termos');
           }}
-          className="font-label text-label-sm uppercase text-on-surface-variant hover:text-on-surface transition-colors"
+          className="font-label text-label-sm uppercase text-on-surface-variant hover:text-on-surface transition-colors rounded-[2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[#090D16]"
         >
           Termos
         </a>
@@ -52,7 +52,7 @@ export function SiteFooter({ onNavigateLegal }: SiteFooterProps) {
             e.preventDefault();
             onNavigateLegal('parcerias');
           }}
-          className="font-label text-label-sm uppercase text-on-surface-variant hover:text-on-surface transition-colors"
+          className="font-label text-label-sm uppercase text-on-surface-variant hover:text-on-surface transition-colors rounded-[2px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[#090D16]"
         >
           Parcerias
         </a>

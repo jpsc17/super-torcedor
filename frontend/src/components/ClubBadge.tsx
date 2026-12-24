@@ -5,11 +5,12 @@ interface ClubBadgeProps {
   club?: Pick<Club, 'name' | 'short_name' | 'primary_color' | 'secondary_color' | 'badge_url'> & {
     slug?: string;
   } | null;
-  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  size?: '2xs' | 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   highlighted?: boolean;
 }
 
 const containerSizes = {
+  '2xs': 'w-5 h-5',
   xs: 'w-7 h-7',
   sm: 'w-10 h-10',
   md: 'w-12 h-12',
@@ -18,6 +19,7 @@ const containerSizes = {
 };
 
 const svgSizes = {
+  '2xs': 'w-[18px] h-5',
   xs: 'w-6 h-7',
   sm: 'w-9 h-10',
   md: 'w-11 h-12',
@@ -214,9 +216,7 @@ export function ClubBadge({ club, size = 'md', highlighted = false }: ClubBadgeP
 
   return (
     <div
-      className={`${containerSizes[size]} relative flex items-center justify-center shrink-0 ${
-        highlighted ? 'drop-shadow-[0_0_8px_rgba(34,197,94,0.55)]' : ''
-      }`}
+      className={`${containerSizes[size]} relative flex items-center justify-center shrink-0`}
       title={club?.name || short}
     >
       <svg
@@ -301,7 +301,7 @@ export function ClubBadge({ club, size = 'md', highlighted = false }: ClubBadgeP
           d={SHIELD_PATH}
           fill="none"
           stroke={highlighted ? '#22C55E' : style.border}
-          strokeWidth={highlighted ? '2.8' : '2.1'}
+          strokeWidth={highlighted ? '2.4' : '2.0'}
         />
         <path
           d={INNER_PATH}

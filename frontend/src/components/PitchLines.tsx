@@ -5,6 +5,9 @@ interface PitchLinesProps {
 export function PitchLines({ tall = false }: PitchLinesProps) {
   return (
     <div className="pointer-events-none fixed inset-0 w-full h-full overflow-hidden z-0" aria-hidden="true">
+      {/* Grade arquitetônica muito sutil no topo */}
+      <div className="arena-top-grid absolute inset-x-0 top-0 h-[380px] md:h-[460px]" />
+
       {/* Linhas táticas muito sutis (~3% de opacidade) */}
       <svg
         viewBox="0 0 1440 900"

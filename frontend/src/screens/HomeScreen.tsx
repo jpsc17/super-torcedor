@@ -32,6 +32,9 @@ interface HomeScreenProps {
   onNavigateLegal: (route: LegalRoute) => void;
 }
 
+const FOCUS_RING =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-[#090D16]';
+
 function formatWait(seconds: number): string {
   if (seconds < 60) return `${seconds}s`;
   const m = Math.floor(seconds / 60);
@@ -60,10 +63,19 @@ export function HomeScreen({
   onNavigateLegal,
 }: HomeScreenProps) {
   const top5 = ranking.slice(0, 5);
+  const maxMetric = Math.max(
+    ...top5.map((entry) => (rankingSort === 'efficiency' ? entry.win_rate : entry.points)),
+    1,
+  );
+  const emptySlotsCount = Math.max(0, 5 - top5.length);
   const visibleChallenges = openChallenges.slice(0, 5);
+  const liveLabel =
+    liveStats && liveStats.online_now >= 2
+      ? `${liveStats.online_now} online agora`
+      : 'DUELOS AO VIVO';
 
   return (
-    <div className="stadium-backdrop min-h-screen w-full relative overflow-x-hidden flex flex-col px-4 py-6 md:px-6 md:py-8 lg:px-8 pb-16">
+    <div className="stadium-backdrop min-h-[100dvh] w-full relative overflow-x-clip flex flex-col px-4 py-6 md:px-6 md:py-8 lg:px-8 pb-16">
       <PitchLines />
 
       <div className="relative z-10 w-full max-w-5xl mx-auto flex flex-col gap-8 flex-1">
@@ -72,7 +84,7 @@ export function HomeScreen({
           <button
             type="button"
             onClick={onOpenLanding}
-            className="flex items-center gap-2.5 text-left"
+            className={`flex items-center gap-2.5 text-left rounded-[3px] ${FOCUS_RING}`}
           >
             <span className="w-1.5 h-6 bg-primary shrink-0" />
             <span className="font-headline text-headline-md md:text-[26px] text-on-surface uppercase tracking-tight">
@@ -80,16 +92,14 @@ export function HomeScreen({
             </span>
           </button>
 
-          {liveStats && liveStats.online_now >= 2 ? (
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-[3px] bg-[#111827] border border-white/[0.08] font-mono text-[11px] text-primary uppercase tracking-wider tabular-nums">
-              <span className="w-1.5 h-1.5 bg-primary animate-live-dot" />
-              {liveStats.online_now} online agora
-            </span>
-          ) : (
-            <span className="font-mono text-[11px] text-on-surface-variant uppercase tracking-widest">
-              ARENA AO VIVO
-            </span>
-          )}
+          <span
+            role="status"
+            aria-live="polite"
+            className="inline-flex items-center gap-2 px-3 py-1 rounded-[3px] bg-[#111827] border border-white/[0.08] font-mono text-[11px] text-on-surface uppercase tracking-wider tabular-nums shrink-0"
+          >
+            <span className="w-1.5 h-1.5 bg-primary animate-live-dot shrink-0" aria-hidden="true" />
+            {liveLabel}
+          </span>
         </header>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -105,7 +115,7 @@ export function HomeScreen({
             </div>
 
             {error && (
-              <div className="rounded-[3px] border border-error bg-error-container px-4 py-2.5">
+              <div role="alert" className="rounded-[3px] border border-error bg-error-container px-4 py-2.5">
                 <span className="font-body text-body-md text-on-error-container">{error}</span>
               </div>
             )}
@@ -126,49 +136,49 @@ export function HomeScreen({
               <button
                 type="button"
                 onClick={onOpenClubs}
-                className="px-3.5 py-2 rounded-[3px] bg-[#161F30] border border-white/10 text-on-surface font-label text-label-sm uppercase tracking-wider hover:border-primary transition-colors shrink-0"
+                className={`btn-tactile px-3.5 py-2 rounded-[3px] bg-[#161F30] border border-white/10 text-on-surface font-label text-label-sm uppercase tracking-wider hover:border-primary/70 hover:bg-[#1B263B] shrink-0 ${FOCUS_RING}`}
               >
                 Trocar time
               </button>
             </article>
 
-            {/* Primary & Secondary CTAs */}
+            {/* Hierarquia clara de CTAs: 1 ponto focal primário + secundários coerentes */}
             <section className="flex flex-col gap-3" aria-label="Modos de jogo">
+              <button
+                type="button"
+                disabled={!selectedClub}
+                onClick={onPlayRandom}
+                className={`btn-tactile w-full inline-flex items-center justify-center min-h-14 px-5 py-3.5 rounded-[3px] bg-primary text-on-primary font-headline text-[20px] leading-none uppercase tracking-wider hover:brightness-110 disabled:opacity-50 ${FOCUS_RING}`}
+              >
+                ENTRAR EM CAMPO (1X1)
+              </button>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button
                   type="button"
                   disabled={!selectedClub}
-                  onClick={onPlayRandom}
-                  className="w-full inline-flex items-center justify-center min-h-14 px-4 py-3 rounded-[3px] bg-primary text-on-primary font-headline text-label-lg uppercase tracking-wider transition-colors hover:brightness-110 active:scale-[0.99] disabled:opacity-50"
+                  onClick={onOpenGroupRoom}
+                  className={`btn-tactile w-full inline-flex items-center justify-center min-h-12 px-4 py-2.5 rounded-[3px] bg-[#161F30] border border-white/10 border-l-2 border-l-secondary/70 text-on-surface font-headline text-[16px] leading-tight uppercase tracking-wider hover:bg-[#1B263B] hover:border-white/20 hover:border-l-secondary disabled:opacity-50 ${FOCUS_RING}`}
                 >
-                  DESAFIAR RIVAL (1x1)
+                  SALA DA GALERA (ATÉ 30)
                 </button>
 
                 <button
                   type="button"
                   disabled={!selectedClub}
-                  onClick={onOpenGroupRoom}
-                  className="w-full inline-flex items-center justify-center min-h-14 px-4 py-3 rounded-[3px] bg-secondary text-on-secondary font-headline text-label-lg uppercase tracking-wider transition-colors hover:brightness-110 active:scale-[0.99] disabled:opacity-50"
+                  onClick={onCreateRoom}
+                  className={`btn-tactile w-full inline-flex items-center justify-center min-h-12 px-4 py-2.5 rounded-[3px] bg-[#161F30] border border-white/10 text-on-surface font-headline text-[16px] leading-tight uppercase tracking-wider hover:bg-[#1B263B] hover:border-white/25 disabled:opacity-50 ${FOCUS_RING}`}
                 >
-                  SALA DA GALERA (ATÉ 30)
+                  DESAFIAR AMIGO 1X1 (SALA PRIVADA)
                 </button>
               </div>
-
-              <button
-                type="button"
-                disabled={!selectedClub}
-                onClick={onCreateRoom}
-                className="w-full inline-flex items-center justify-center min-h-12 px-5 py-2.5 rounded-[3px] bg-[#111827] border border-white/10 text-on-surface font-headline text-label-lg uppercase tracking-wider transition-colors hover:bg-[#161F30] hover:border-secondary disabled:opacity-50"
-              >
-                CRIAR SALA 1x1 COM AMIGO
-              </button>
 
               {/* Featured Desafio Diário Strip */}
               <button
                 type="button"
                 disabled={!selectedClub}
                 onClick={onOpenDaily}
-                className={`w-full bg-[#111827] border border-white/[0.08] border-l-2 rounded-[3px] p-4 flex items-center justify-between gap-3 text-left transition-colors hover:bg-[#161F30] disabled:opacity-50 ${
+                className={`btn-tactile w-full bg-[#111827] border border-white/[0.08] border-l-2 rounded-[3px] p-4 flex items-center justify-between gap-3 text-left hover:bg-[#161F30] disabled:opacity-50 ${FOCUS_RING} ${
                   dailyCompleted ? 'border-l-primary' : 'border-l-secondary'
                 }`}
               >
@@ -209,11 +219,13 @@ export function HomeScreen({
               </div>
 
               <div className="flex items-center gap-4">
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-4" role="tablist" aria-label="Ordenação do ranking">
                   <button
                     type="button"
+                    role="tab"
+                    aria-selected={rankingSort === 'points'}
                     onClick={() => onChangeRankingSort('points')}
-                    className={`pb-2.5 font-label text-label-sm uppercase tracking-wider border-b-2 transition-colors -mb-px ${
+                    className={`pb-2.5 font-label text-label-sm uppercase tracking-wider border-b-2 transition-colors -mb-px rounded-t-[2px] ${FOCUS_RING} ${
                       rankingSort === 'points'
                         ? 'border-primary text-on-surface'
                         : 'border-transparent text-on-surface-variant hover:text-on-surface'
@@ -223,8 +235,10 @@ export function HomeScreen({
                   </button>
                   <button
                     type="button"
+                    role="tab"
+                    aria-selected={rankingSort === 'efficiency'}
                     onClick={() => onChangeRankingSort('efficiency')}
-                    className={`pb-2.5 font-label text-label-sm uppercase tracking-wider border-b-2 transition-colors -mb-px ${
+                    className={`pb-2.5 font-label text-label-sm uppercase tracking-wider border-b-2 transition-colors -mb-px rounded-t-[2px] ${FOCUS_RING} ${
                       rankingSort === 'efficiency'
                         ? 'border-secondary text-on-surface'
                         : 'border-transparent text-on-surface-variant hover:text-on-surface'
@@ -236,67 +250,121 @@ export function HomeScreen({
                 <button
                   type="button"
                   onClick={onRefreshRanking}
-                  className="pb-2.5 font-mono text-[11px] text-primary uppercase hover:underline"
+                  className={`pb-2.5 font-mono text-[11px] text-primary uppercase hover:underline rounded-[2px] ${FOCUS_RING}`}
                 >
                   Atualizar
                 </button>
               </div>
             </header>
 
-            {top5.length === 0 ? (
-              <p className="font-body text-body-md text-on-surface-variant py-8 border-b border-white/10">
-                {loading
-                  ? 'Carregando ranking...'
-                  : rankingSort === 'efficiency'
-                    ? 'Nenhum clube atingiu o mínimo de 3 partidas hoje ainda.'
-                    : 'Nenhuma partida registrada hoje. Entre em campo e lidere o ranking.'}
-              </p>
-            ) : (
-              <ul className="divide-y divide-white/10 border-b border-white/10">
-                {top5.map((entry, idx) => (
-                  <li
-                    key={entry.club_id}
-                    className="flex items-center justify-between py-3 gap-3"
-                  >
+            {loading && top5.length === 0 ? (
+              <ul className="divide-y divide-white/10 border-b border-white/10" aria-busy="true">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <li key={n} className="flex items-center justify-between py-3 gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <span
-                        className={`font-mono text-[14px] w-5 text-center tabular-nums ${
-                          idx === 0 ? 'text-secondary font-bold' : 'text-on-surface-variant'
-                        }`}
-                      >
-                        {entry.position}
+                      <span className="font-mono text-[13px] w-6 text-center tabular-nums text-white/20">
+                        {String(n).padStart(2, '0')}
                       </span>
-                      <ClubBadge
-                        club={{
-                          name: entry.club_name,
-                          short_name: entry.short_name,
-                          slug: entry.slug,
-                          primary_color: entry.primary_color,
-                          secondary_color: entry.secondary_color,
-                          badge_url: entry.badge_url,
-                        }}
-                        size="sm"
-                      />
-                      <div className="flex flex-col min-w-0">
-                        <span className="font-title text-title-md text-on-surface truncate leading-tight">
-                          {entry.club_name}
-                        </span>
-                        <span className="font-mono text-[11px] text-on-surface-variant tabular-nums">
-                          {entry.matches_played}J • {entry.wins}V • {entry.win_rate.toFixed(0)}% aprov.
-                        </span>
+                      <span className="w-10 h-10 rounded-[2px] bg-white/[0.05] shrink-0" />
+                      <div className="flex flex-col gap-1.5">
+                        <span className="h-3.5 w-28 rounded-[2px] bg-white/[0.06]" />
+                        <span className="h-2.5 w-20 rounded-[2px] bg-white/[0.04]" />
                       </div>
                     </div>
-                    <span
-                      className={`font-mono text-mono-md tabular-nums shrink-0 ${
-                        idx === 0 ? 'text-primary' : 'text-on-surface'
-                      }`}
-                    >
-                      {rankingSort === 'efficiency'
-                        ? `${entry.win_rate.toFixed(1)}%`
-                        : `${formatPoints(entry.points)} pts`}
-                    </span>
+                    <span className="h-3.5 w-14 rounded-[2px] bg-white/[0.05]" />
                   </li>
                 ))}
+              </ul>
+            ) : (
+              <ul className="divide-y divide-white/10 border-b border-white/10">
+                {top5.map((entry, idx) => {
+                  const metricValue =
+                    rankingSort === 'efficiency' ? entry.win_rate : entry.points;
+                  const widthPct = Math.max(8, Math.round((metricValue / maxMetric) * 100));
+                  return (
+                    <li
+                      key={entry.club_id}
+                      className="relative flex items-center justify-between py-3 px-2 gap-3 overflow-hidden"
+                    >
+                      {/* Micro-barra editorial proporcional */}
+                      <span
+                        aria-hidden="true"
+                        style={{ width: `${widthPct}%` }}
+                        className={`pointer-events-none absolute inset-y-0 right-0 ${
+                          idx === 0 ? 'bg-primary/[0.08]' : 'bg-white/[0.035]'
+                        }`}
+                      />
+                      <div className="relative z-10 flex items-center gap-3 min-w-0">
+                        <span
+                          className={`font-mono text-[13px] w-6 text-center tabular-nums shrink-0 ${
+                            idx === 0 ? 'text-secondary font-bold' : 'text-on-surface-variant'
+                          }`}
+                        >
+                          {String(entry.position).padStart(2, '0')}
+                        </span>
+                        <ClubBadge
+                          club={{
+                            name: entry.club_name,
+                            short_name: entry.short_name,
+                            slug: entry.slug,
+                            primary_color: entry.primary_color,
+                            secondary_color: entry.secondary_color,
+                            badge_url: entry.badge_url,
+                          }}
+                          size="sm"
+                        />
+                        <div className="flex flex-col min-w-0">
+                          <span className="font-title text-title-md text-on-surface truncate leading-tight">
+                            {entry.club_name}
+                          </span>
+                          <span className="font-mono text-[11px] text-on-surface-variant tabular-nums">
+                            {entry.matches_played}J • {entry.wins}V • {entry.win_rate.toFixed(0)}% aprov.
+                          </span>
+                        </div>
+                      </div>
+                      <span
+                        className={`relative z-10 font-mono text-mono-md tabular-nums shrink-0 ${
+                          idx === 0 ? 'text-primary' : 'text-on-surface'
+                        }`}
+                      >
+                        {rankingSort === 'efficiency'
+                          ? `${entry.win_rate.toFixed(1)}%`
+                          : `${formatPoints(entry.points)} pts`}
+                      </span>
+                    </li>
+                  );
+                })}
+
+                {Array.from({ length: emptySlotsCount }).map((_, idx) => {
+                  const pos = top5.length + idx + 1;
+                  return (
+                    <li
+                      key={`slot-${pos}`}
+                      className="flex items-center justify-between py-3 gap-3 text-on-surface-variant/55"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="font-mono text-[13px] w-6 text-center tabular-nums text-white/25 shrink-0">
+                          {String(pos).padStart(2, '0')}
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="w-10 h-10 rounded-[2px] border border-dashed border-white/10 bg-white/[0.015] shrink-0"
+                        />
+                        <div className="flex flex-col min-w-0">
+                          <span className="font-body text-body-md text-on-surface-variant/60 truncate">
+                            Em disputa
+                          </span>
+                          <span className="font-mono text-[11px] text-white/25">
+                            {rankingSort === 'efficiency' ? 'Mín. 3 jogos hoje' : 'Vaga aberta no Top 5'}
+                          </span>
+                        </div>
+                      </div>
+                      <span className="font-mono text-[12px] tabular-nums text-white/25 shrink-0">
+                        —
+                      </span>
+                    </li>
+                  );
+                })}
               </ul>
             )}
 
@@ -347,7 +415,7 @@ export function HomeScreen({
                     type="button"
                     disabled={!selectedClub}
                     onClick={() => onAcceptChallenge(ch.challenge_id)}
-                    className="px-3.5 py-2 rounded-[3px] bg-primary text-on-primary font-headline text-label-md uppercase tracking-wider hover:brightness-110 shrink-0 disabled:opacity-50"
+                    className={`btn-tactile px-3.5 py-2 rounded-[3px] bg-primary text-on-primary font-headline text-label-md uppercase tracking-wider hover:brightness-110 shrink-0 disabled:opacity-50 ${FOCUS_RING}`}
                   >
                     ACEITAR
                   </button>

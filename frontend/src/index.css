@@ -2,12 +2,22 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --ease-out-snappy: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
 @layer base {
   html,
   body {
     background-color: #090d16;
     color: #f8fafc;
-    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: clip;
+  }
+
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
   }
 }
 
@@ -29,6 +39,16 @@
   background: linear-gradient(180deg, #090d16 0%, #0b1120 55%, #090d16 100%);
 }
 
+/* Grade arquitetônica sutil no topo (CSS puro, zero peso de JS/vídeo) */
+.arena-top-grid {
+  background-image:
+    linear-gradient(to right, rgba(248, 250, 252, 0.032) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(248, 250, 252, 0.032) 1px, transparent 1px);
+  background-size: 48px 48px;
+  -webkit-mask-image: radial-gradient(ellipse 85% 90% at 50% 0%, #000 0%, rgba(0, 0, 0, 0.45) 55%, transparent 100%);
+  mask-image: radial-gradient(ellipse 85% 90% at 50% 0%, #000 0%, rgba(0, 0, 0, 0.45) 55%, transparent 100%);
+}
+
 /* Superfícies sólidas sóbrias */
 .editorial-surface,
 .broadcast-glass {
@@ -41,16 +61,45 @@
   border-color: rgba(255, 255, 255, 0.09);
 }
 
+/* Feedback tátil preciso (emil-design-eng: ease-out forte, sem transition: all) */
+.btn-tactile {
+  transition-property: transform, background-color, border-color, color, filter;
+  transition-duration: 160ms;
+  transition-timing-function: var(--ease-out-snappy);
+}
+
+.btn-tactile:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
 @keyframes subtle-pulse {
   0%,
   100% {
     opacity: 1;
+    transform: scale(1);
   }
   50% {
-    opacity: 0.45;
+    opacity: 0.4;
+    transform: scale(0.85);
   }
 }
 
 .animate-live-dot {
-  animation: subtle-pulse 1.8s ease-in-out infinite;
+  animation: subtle-pulse 2s cubic-bezier(0.23, 1, 0.32, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-live-dot {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .btn-tactile {
+    transition-duration: 0.01ms;
+  }
+
+  .btn-tactile:active:not(:disabled) {
+    transform: none;
+  }
 }
